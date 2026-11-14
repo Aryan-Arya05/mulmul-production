@@ -1,0 +1,823 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#faf7f2">
+<title>Mulmul Production</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#faf7f2;--card:#fff;--ink:#231e1b;--mute:#7b726b;--line:#e8e1d6;--soft:#f3eee6;--accent:#8a2a3c;--accent-d:#6f1f2f;--accent-soft:#f7e9eb;
+--ok:#2f7d4f;--ok-soft:#e4f2e9;--warn:#a86a12;--warn-soft:#fbf0d9;--bad:#bf3a2b;--bad-soft:#fbe8e5;--info:#2c6aa8;--info-soft:#e6f0fa;--r:12px}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font-family:Poppins,system-ui,-apple-system,Segoe UI,sans-serif;background:var(--bg);color:var(--ink);font-size:14px;line-height:1.45;-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}
+h1{font-size:22px;font-weight:600;margin:0}h2{font-size:16px;font-weight:600;margin:0}h3{font-size:15px;font-weight:600;margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+.shell{display:flex;min-height:100vh}
+.side{width:216px;flex:none;background:#fff;border-right:1px solid var(--line);padding:18px 12px;position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:2px}
+.brand{font-weight:600;font-size:17px;padding:4px 10px 16px;letter-spacing:.2px}.brand small{display:block;font-weight:400;color:var(--mute);font-size:11.5px;letter-spacing:0}
+.nav a{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:9px;color:#4b443f;font-weight:500}
+.nav a svg{width:18px;height:18px;flex:none;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.nav a:hover{background:var(--soft)}.nav a.on{background:var(--accent-soft);color:var(--accent)}
+.nav a .cnt{margin-left:auto;background:var(--bad);color:#fff;border-radius:99px;font-size:11px;padding:0 7px;line-height:18px}
+.side .me{margin-top:auto;border-top:1px solid var(--line);padding:12px 10px 0;font-size:12.5px}
+.side .me b{display:block;font-weight:600;font-size:13px}.side .me span{color:var(--mute)}
+.side .me button{margin-top:8px}
+.main{flex:1;min-width:0;padding:22px 26px 60px}
+.top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:18px}
+.top .sub{color:var(--mute);font-size:13px;margin-top:2px}.sp{flex:1}
+.btn{border:1px solid var(--line);background:#fff;border-radius:9px;padding:8px 13px;font-weight:500;cursor:pointer;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.btn:hover{background:var(--soft)}.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}.btn.primary:hover{background:var(--accent-d)}
+.btn.sm{padding:5px 9px;font-size:12.5px;border-radius:7px}.btn.ghost{border-color:transparent;background:transparent}.btn.ghost:hover{background:var(--soft)}
+.btn.ok{background:var(--ok);border-color:var(--ok);color:#fff}.btn.danger-ghost{color:var(--bad);border-color:transparent;background:transparent}
+.btn:disabled{opacity:.5;cursor:default}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px}
+.card>h2{margin-bottom:12px}.card .hd{display:flex;align-items:center;gap:10px;margin-bottom:12px}.card .hd h2{margin:0}
+.grid{display:grid;gap:14px}.g2{grid-template-columns:1fr 1fr}.g3{grid-template-columns:repeat(3,1fr)}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:14px}
+.tile{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:14px 16px}
+.tile .k{color:var(--mute);font-size:12px}.tile .v{font-size:26px;font-weight:600;line-height:1.2;margin-top:4px}.tile .s{font-size:12px;color:var(--mute)}
+.tile.bad .v{color:var(--bad)}.tile.warn .v{color:var(--warn)}.tile.ok .v{color:var(--ok)}
+table{border-collapse:collapse;width:100%}
+th{text-align:left;font-weight:500;color:var(--mute);font-size:12px;padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap;background:#fff;position:sticky;top:0}
+td{padding:9px 10px;border-bottom:1px solid #f1ece4;vertical-align:middle}
+tr:last-child td{border-bottom:0}tr.click{cursor:pointer}tr.click:hover td{background:#fcfaf6}
+.tw{overflow:auto;border:1px solid var(--line);border-radius:var(--r);background:#fff}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+.mute{color:var(--mute)}.small{font-size:12px}.b{font-weight:600}.nowrap{white-space:nowrap}
+.chip{display:inline-block;padding:2px 9px;border-radius:99px;font-size:11.5px;font-weight:500;white-space:nowrap;background:var(--soft);color:#5d554f}
+.chip.ok{background:var(--ok-soft);color:var(--ok)}.chip.bad{background:var(--bad-soft);color:var(--bad)}.chip.warn{background:var(--warn-soft);color:var(--warn)}.chip.info{background:var(--info-soft);color:var(--info)}.chip.acc{background:var(--accent-soft);color:var(--accent)}
+.strip{display:flex;align-items:center;gap:2px;flex-wrap:nowrap}
+.dot{width:9px;height:14px;border-radius:3px;background:#e2dbd0;flex:none}.dot.done{background:var(--ok)}.dot.late{background:var(--bad)}.dot.prog{background:#e2a23a}.dot.na{background:transparent;border:1px dashed #d8d0c4}.dot.gap{width:4px;background:transparent}
+.bar{height:8px;border-radius:99px;background:var(--soft);overflow:hidden;min-width:70px}.bar i{display:block;height:100%;background:var(--ok);border-radius:99px}
+.pipe{display:grid;grid-template-columns:104px 1fr auto;gap:8px 12px;align-items:center}
+.pipe .pb{height:20px;border-radius:6px;background:var(--soft);overflow:hidden}.pipe .pb i{display:block;height:100%;background:var(--accent);opacity:.85;border-radius:6px;min-width:2px}
+.filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;align-items:center}
+input[type=text],input[type=email],input[type=password],input[type=number],input[type=date],input[type=search],select,textarea{border:1px solid var(--line);border-radius:8px;padding:7px 10px;background:#fff;outline:none;min-width:0}
+input:focus,select:focus,textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+td input[type=date],td input[type=number],td input[type=text],td select{padding:5px 7px;font-size:13px;border-color:transparent;background:var(--soft);width:100%}
+td input[type=number]{width:64px;text-align:right}td select{min-width:112px}td input[type=date]{min-width:128px}td input:disabled,td select:disabled{background:transparent;color:var(--ink);opacity:1;-webkit-text-fill-color:var(--ink)}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin:16px 0 14px;overflow:auto}
+.tabs button{border:0;background:none;padding:9px 13px;cursor:pointer;font-weight:500;color:var(--mute);border-bottom:2px solid transparent;white-space:nowrap}
+.tabs button.on{color:var(--accent);border-bottom-color:var(--accent)}
+.shead{display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap}
+.simg{width:96px;height:128px;border-radius:10px;background:var(--soft) center/cover no-repeat;border:1px solid var(--line);flex:none;display:flex;align-items:center;justify-content:center;color:var(--mute);font-size:11px;text-align:center;cursor:pointer}
+.kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px 18px;flex:1;min-width:260px}
+.kv div span{display:block;color:var(--mute);font-size:11.5px}.kv div b{font-weight:500}
+.plan{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:12px 14px;margin-bottom:12px}
+.plan label,.fgrid label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--mute)}
+.modal-bg{position:fixed;inset:0;background:rgba(35,30,27,.42);display:flex;align-items:flex-start;justify-content:center;padding:5vh 14px;z-index:50;overflow:auto}
+.modal{background:#fff;border-radius:14px;width:100%;max-width:640px;box-shadow:0 20px 60px rgba(0,0,0,.2)}
+.modal header{display:flex;align-items:center;padding:16px 18px;border-bottom:1px solid var(--line)}.modal header h3{flex:1}
+.modal .x{border:0;background:none;font-size:22px;cursor:pointer;color:var(--mute);line-height:1}
+.mbody{padding:16px 18px}.modal footer{display:flex;gap:8px;padding:12px 18px;border-top:1px solid var(--line);align-items:center}
+.fgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.fgrid .full{grid-column:1/-1}
+.fgrid input,.fgrid select,.fgrid textarea{color:var(--ink);font-size:14px}
+.checks{display:flex;flex-wrap:wrap;gap:6px 14px;color:var(--ink);font-size:13px}.checks label{flex-direction:row;align-items:center;gap:6px;color:var(--ink);font-size:13px}
+.note{background:var(--soft);border-radius:9px;padding:9px 12px;font-size:12.5px;color:#5d554f;margin:0 0 12px}
+.hint{font-size:11.5px;color:var(--mute)}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#231e1b;color:#fff;padding:10px 16px;border-radius:10px;font-size:13px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:80;max-width:90vw}
+#toast.show{opacity:1}#toast.err{background:var(--bad)}
+.auth{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px}
+.auth .box{background:#fff;border:1px solid var(--line);border-radius:16px;padding:28px;width:100%;max-width:380px}
+.auth h1{margin-bottom:4px}.auth p{color:var(--mute);margin:0 0 18px}
+.auth form{display:flex;flex-direction:column;gap:10px}.auth input{padding:10px 12px}.auth .btn{justify-content:center;padding:10px}
+.auth .alt{display:flex;justify-content:space-between;margin-top:14px;font-size:13px}.auth .alt a{color:var(--accent);cursor:pointer}
+.or{display:flex;align-items:center;gap:10px;color:var(--mute);font-size:12px;margin:14px 0}.or:before,.or:after{content:"";flex:1;height:1px;background:var(--line)}
+.empty{padding:28px;text-align:center;color:var(--mute)}
+.grp{margin-bottom:14px}.grp>h3{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.act{display:flex;flex-direction:column;gap:10px}.act div{border-left:2px solid var(--line);padding-left:10px}.act small{color:var(--mute);display:block}
+pre.digest{white-space:pre-wrap;font:inherit;font-size:13px;background:var(--soft);border-radius:10px;padding:14px;margin:0;max-height:380px;overflow:auto}
+.bot{display:none}
+@media (max-width:860px){
+ .side{display:none}.main{padding:16px 14px 86px}.g2,.g3{grid-template-columns:1fr}
+ .bot{display:flex;position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);padding:6px 4px calc(6px + env(safe-area-inset-bottom));z-index:40;justify-content:space-around}
+ .bot a{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:10.5px;color:var(--mute);padding:4px 8px;border-radius:8px;min-width:54px}
+ .bot a svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}.bot a.on{color:var(--accent)}
+ .fgrid{grid-template-columns:1fr}h1{font-size:19px}.pipe{grid-template-columns:84px 1fr auto}
+ .mtop{display:flex}
+ table.cards thead{display:none}table.cards tr{display:block;padding:12px 14px;border-bottom:1px solid var(--line)}table.cards td{display:block;border:0;padding:3px 0}
+ table.cards td input[type=text]{margin-top:4px}table.cards td:last-child{padding-top:8px}table.cards .btn.sm{padding:8px 16px;font-size:13.5px}
+}
+.mtop{display:none;align-items:center;gap:8px;margin-bottom:10px;font-weight:600}
+</style>
+</head>
+<body>
+<div id="app"><div class="auth"><div class="mute">Loading…</div></div></div>
+<div id="modal-root"></div>
+<div id="toast"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+"use strict";
+const SB_URL = 'https://evslwykelriausiipflf.supabase.co';
+const SB_KEY = 'sb_publishable_8HDbubO-ulJ80yTzvg3FBg_or1J9hK6';
+const sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { flowType: 'pkce', persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
+
+/* ---------- helpers ---------- */
+const $ = (s, r = document) => r.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const pad = n => String(n).padStart(2, '0');
+const todayISO = () => { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
+const toDays = iso => Math.round(Date.UTC(+iso.slice(0, 4), +iso.slice(5, 7) - 1, +iso.slice(8, 10)) / 864e5);
+const fromDays = n => new Date(n * 864e5).toISOString().slice(0, 10);
+const addDays = (iso, n) => fromDays(toDays(iso) + n);
+const diffDays = (a, b) => toDays(a) - toDays(b);
+const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const fmt = iso => !iso ? '—' : `${+iso.slice(8, 10)} ${MON[+iso.slice(5, 7) - 1]}` + (iso.slice(0, 4) !== todayISO().slice(0, 4) ? ` '${iso.slice(2, 4)}` : '');
+const nf = n => (+n || 0).toLocaleString('en-IN');
+const maxISO = a => a.reduce((x, y) => (x > y ? x : y));
+function toast(msg, err) { const t = $('#toast'); t.textContent = msg; t.className = 'show' + (err ? ' err' : ''); clearTimeout(toast.t); toast.t = setTimeout(() => t.className = '', err ? 5000 : 2200); }
+async function q(p) { const { data, error } = await p; if (error) throw new Error(error.message); return data; }
+async function fetchAll(table, order = 'id') { let out = [], from = 0; for (;;) { const d = await q(sb.from(table).select('*').order(order).range(from, from + 999)); out = out.concat(d); if (d.length < 1000) break; from += 1000; } return out; }
+const ICON = {
+  home: '<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/>', work: '<path d="M9 11l3 3 8-8"/><path d="M20 12v7a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h10"/>',
+  track: '<path d="M4 6h16M4 12h16M4 18h10"/>', coll: '<rect x="3" y="4" width="7" height="7" rx="1.5"/><rect x="14" y="4" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
+  delay: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', vend: '<path d="M3 7h11v9H3z"/><path d="M14 10h4l3 3v3h-7"/><circle cx="7" cy="18" r="1.8"/><circle cx="17" cy="18" r="1.8"/>',
+  set: '<circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1.3l2-1.5-2-3.4-2.3.9a7 7 0 0 0-2.2-1.3L14 3h-4l-.4 2.4a7 7 0 0 0-2.2 1.3l-2.3-.9-2 3.4 2 1.5A7 7 0 0 0 5 12c0 .4 0 .9.1 1.3l-2 1.5 2 3.4 2.3-.9a7 7 0 0 0 2.2 1.3L10 21h4l.4-2.4a7 7 0 0 0 2.2-1.3l2.3.9 2-3.4-2-1.5c.1-.4.1-.9.1-1.3z"/>'
+};
+const ico = k => `<svg viewBox="0 0 24 24">${ICON[k]}</svg>`;
+
+/* ---------- state ---------- */
+const S = { session: null, me: null, stages: [], settings: {}, collections: [], styles: [], steps: [], vendors: [], profiles: [], jobs: [], invites: [], loadedAt: 0 };
+const IX = {};
+const UI = { tab: 'steps', F: { q: '', col: '', health: '', grp: '', kind: '' }, work: { grp: '', mode: 'ready' }, jobs: 'open', authMode: 'in', detail: {} };
+function reindex() {
+  S.stages.sort((a, b) => a.seq - b.seq);
+  IX.stage = new Map(S.stages.map(s => [s.id, s]));
+  S.steps = S.steps.filter(x => IX.stage.has(x.stage_id));
+  IX.col = new Map(S.collections.map(c => [c.id, c]));
+  IX.style = new Map(S.styles.map(s => [s.id, s]));
+  IX.vendor = new Map(S.vendors.map(v => [v.id, v]));
+  IX.step = new Map(S.steps.map(s => [s.id, s]));
+  IX.steps = new Map();
+  for (const st of S.steps) { let a = IX.steps.get(st.style_id); if (!a) IX.steps.set(st.style_id, a = []); a.push(st); }
+  for (const a of IX.steps.values()) a.sort((x, y) => IX.stage.get(x.stage_id).seq - IX.stage.get(y.stage_id).seq);
+  IX.groups = [...new Set(S.stages.map(s => s.grp))];
+  IX.info = new Map();
+}
+const can = {
+  manager: () => ['admin', 'manager'].includes(S.me.role),
+  admin: () => S.me.role === 'admin',
+  plan: () => S.me.role !== 'viewer' && (can.manager() || S.me.can_plan),
+  stage: sg => S.me.role !== 'viewer' && (can.plan() || S.me.edit_groups.includes(sg.grp)),
+  bom: () => S.me.role !== 'viewer' && (can.manager() || S.me.can_bom),
+  vendors: () => S.me.role !== 'viewer' && (can.manager() || S.me.can_vendors),
+  floor: () => S.me.role !== 'viewer' && (can.plan() || S.me.edit_groups.length > 0),
+};
+
+/* ---------- planning maths ---------- */
+function computePlan(rows, mode, date) {
+  // rows: [{key, days, applicable, after}] in sequence order. Returns {dates:{key:iso|null}, start, end}
+  const by = Object.fromEntries(rows.map(r => [r.key, r]));
+  const dur = r => r.applicable ? (+r.days || 0) : 0;
+  const v = {};
+  let start, end;
+  if (mode === 'forward') {
+    start = toDays(date);
+    for (const r of rows) { const p = r.after.filter(k => by[k]).map(k => v[k]); v[r.key] = (p.length ? Math.max(...p) : start) + dur(r); }
+    end = Math.max(...rows.map(r => v[r.key]));
+  } else {
+    end = toDays(date) - (+S.settings.launch_buffer_days || 0);
+    const succ = {};
+    rows.forEach(r => r.after.forEach(k => (succ[k] = succ[k] || []).push(r.key)));
+    for (const r of [...rows].reverse()) { const ss = (succ[r.key] || []).filter(k => by[k]); v[r.key] = ss.length ? Math.min(...ss.map(k => v[k] - dur(by[k]))) : end; }
+    start = Math.min(...rows.map(r => v[r.key] - dur(r)));
+  }
+  const dates = {};
+  rows.forEach(r => dates[r.key] = r.applicable ? fromDays(v[r.key]) : null);
+  return { dates, start: fromDays(start), end: fromDays(end) };
+}
+function project(steps) {
+  const t = todayISO(), fin = {}; let last = null;
+  for (const x of steps) {
+    const sg = IX.stage.get(x.stage_id);
+    const preds = sg.after_keys.map(k => fin[k]).filter(Boolean);
+    const base = preds.length ? maxISO(preds) : null;
+    let f;
+    if (!x.applicable) f = base;
+    else if (x.status === 'complete') f = x.actual_date || base;
+    else f = addDays(!base || base < t ? t : base, x.days);
+    fin[sg.key] = f; if (x.applicable && f) last = f;
+  }
+  return last;
+}
+function stepState(x) {
+  if (!x.applicable) return 'na';
+  if (x.status === 'complete') return 'done';
+  if (x.plan_date && x.plan_date < todayISO()) return 'late';
+  return x.status === 'in_process' ? 'prog' : 'pend';
+}
+function info(st) {
+  let i = IX.info.get(st.id); if (i) return i;
+  const steps = IX.steps.get(st.id) || [], t = todayISO();
+  const app = steps.filter(x => x.applicable), done = app.filter(x => x.status === 'complete');
+  const late = app.filter(x => x.status !== 'complete' && x.plan_date && x.plan_date < t);
+  const current = app.find(x => x.status !== 'complete') || null;
+  const hasPlan = app.some(x => x.plan_date);
+  const target = app.length ? app[app.length - 1].plan_date : null;
+  const allDone = app.length > 0 && done.length === app.length;
+  const proj = app.length ? project(steps) : null;
+  const health = st.status === 'cancelled' ? 'cancel' : st.status === 'on_hold' ? 'hold' : (allDone || st.status === 'completed') ? 'done' : late.length ? 'late' : !hasPlan ? 'noplan' : (target && proj && proj > target) ? 'risk' : 'ok';
+  i = { steps, app, done, late, current, hasPlan, target, proj, health, allDone, pct: app.length ? Math.round(done.length / app.length * 100) : 0 };
+  IX.info.set(st.id, i); return i;
+}
+const HEALTH = { ok: ['On track', 'ok'], late: ['Delayed', 'bad'], risk: ['At risk', 'warn'], noplan: ['No plan', ''], done: ['Completed', 'info'], hold: ['On hold', ''], cancel: ['Cancelled', ''] };
+const hchip = h => `<span class="chip ${HEALTH[h][1]}">${HEALTH[h][0]}</span>`;
+const live = st => st.status === 'active';
+function ready(x, map) {
+  const sg = IX.stage.get(x.stage_id);
+  const okKey = k => { const p = map[k]; if (!p) return true; if (p.applicable) return p.status === 'complete'; return IX.stage.get(p.stage_id).after_keys.every(okKey); };
+  return sg.after_keys.every(okKey);
+}
+function sizeList(range) {
+  const run = S.settings.size_run || [];
+  const m = String(range || '').toUpperCase().replace(/\s+/g, '').split('-');
+  const a = run.indexOf(m[0]), b = run.indexOf(m[1]);
+  return a >= 0 && b >= a ? run.slice(a, b + 1) : run.slice();
+}
+
+/* ---------- data ---------- */
+async function loadAll() {
+  const [stages, settings, collections, styles, steps, vendors, profiles, jobs] = await Promise.all([
+    fetchAll('stages', 'seq'), q(sb.from('settings').select('*')), fetchAll('collections'), fetchAll('styles'), fetchAll('style_steps'),
+    fetchAll('vendors', 'name'), q(sb.from('profiles').select('*').order('created_at')), fetchAll('job_works')]);
+  Object.assign(S, { stages: stages.filter(s => s.active), collections, styles, steps, vendors, profiles, jobs, loadedAt: Date.now() });
+  S.settings = Object.fromEntries(settings.map(r => [r.key, r.value]));
+  S.me = profiles.find(p => p.id === S.session.user.id) || S.me;
+  if (can.admin()) S.invites = await q(sb.from('invites').select('*').order('created_at'));
+  reindex();
+}
+async function refresh(silent) { try { await loadAll(); UI.detail = {}; render(); if (!silent) toast('Updated'); } catch (e) { toast(e.message, true); } }
+function logAct(style_id, action, detail) { sb.from('activity').insert({ style_id, user_id: S.me.id, action, detail }).then(() => {}); }
+
+/* ---------- auth ---------- */
+let bootUser = null;
+sb.auth.onAuthStateChange((ev, session) => { setTimeout(() => boot(session), 0); });
+async function boot(session) {
+  S.session = session;
+  if (!session) { bootUser = null; return renderAuth(); }
+  if (bootUser === session.user.id && S.loadedAt) return;
+  bootUser = session.user.id;
+  try {
+    let me = null;
+    for (let i = 0; i < 4 && !me; i++) { me = (await q(sb.from('profiles').select('*').eq('id', session.user.id)))[0]; if (!me) await new Promise(r => setTimeout(r, 600)); }
+    S.me = me;
+    if (!me || !me.active) return renderPending();
+    await loadAll(); render();
+  } catch (e) { bootUser = null; $('#app').innerHTML = `<div class="auth"><div class="box"><h1>Could not load</h1><p>${esc(e.message)}</p><button class="btn primary" data-act="reload">Try again</button></div></div>`; }
+}
+function renderAuth() {
+  $('#app').innerHTML = `<div class="auth"><div class="box"><h1>Mulmul Production</h1><p>Factory planning and tracking. Sign in with your Google account, work or personal.</p>
+  <button class="btn primary" style="width:100%;justify-content:center;padding:11px" data-act="google">Continue with Google</button>
+  <p class="small" style="margin:14px 0 0">Access is given by your admin. If this is your first time, sign in once and ask the admin to approve your email.</p></div></div>`;
+}
+function renderPending() {
+  $('#app').innerHTML = `<div class="auth"><div class="box"><h1>Waiting for approval</h1><p>You are signed in as <b>${esc(S.session.user.email)}</b>, but an admin has not given this account access yet. Ask your admin to approve you in Settings → People &amp; access.</p>
+  <div style="display:flex;gap:8px"><button class="btn primary" data-act="reload">Check again</button><button class="btn" data-act="signout">Sign out</button></div></div></div>`;
+}
+/* ---------- shell + router ---------- */
+const route = () => { const h = location.hash.replace(/^#\/?/, ''); const p = h.split('/'); return { name: p[0] || 'home', id: p[1] ? +p[1] : null }; };
+function lateCount() { let n = 0; for (const st of S.styles) if (live(st)) n += info(st).late.length; return n; }
+function render() {
+  if (!S.me || !S.loadedAt) return;
+  const r = route(), lc = lateCount();
+  const items = [['home', '', 'Dashboard', 'home'], ['work', 'work', 'My work', 'work'], ['tracker', 'tracker', 'Tracker', 'track'], ['collections', 'collections', 'Collections', 'coll'], ['delays', 'delays', 'Delays', 'delay'], ['vendors', 'vendors', 'Vendors', 'vend']];
+  if (can.admin()) items.push(['settings', 'settings', 'Settings', 'set']);
+  const on = n => (r.name === n || (n === 'collections' && r.name === 'c') || (n === 'tracker' && r.name === 's')) ? 'on' : '';
+  const views = { home: vHome, work: vWork, tracker: vTracker, collections: vCollections, c: vCollection, s: vStyle, delays: vDelays, vendors: vVendors, settings: vSettings };
+  const body = (views[r.name] || vHome)(r.id);
+  const ae = document.activeElement, keep = ae && ae.dataset && ae.dataset.chg && ae.dataset.field ? { sel: `[data-chg="${ae.dataset.chg}"][data-id="${ae.dataset.id}"][data-field="${ae.dataset.field}"]`, val: ae.value, text: ae.type === 'text' || ae.type === 'number' } : null;
+  const sc = [...document.querySelectorAll('.tw')].map(n => n.scrollLeft);
+  $('#app').innerHTML = `<div class="shell"><aside class="side"><div class="brand">Mulmul Production<small>Factory planning &amp; tracking</small></div>
+    <nav class="nav">${items.map(i => `<a href="#/${i[1]}" class="${on(i[0])}">${ico(i[3])}${i[2]}${i[0] === 'delays' && lc ? `<span class="cnt">${lc}</span>` : ''}</a>`).join('')}</nav>
+    <div class="me"><b>${esc(S.me.full_name || S.me.email)}</b><span>${esc(S.me.role)}${S.me.edit_groups.length ? ' · ' + esc(S.me.edit_groups.join(', ')) : ''}</span><br>
+    <button class="btn sm" data-act="refresh">Refresh</button> <button class="btn sm ghost" data-act="signout">Sign out</button></div></aside>
+    <main class="main"><div class="mtop"><span>Mulmul Production</span><span class="sp"></span><button class="btn sm" data-act="refresh">Refresh</button><button class="btn sm ghost" data-act="signout">Sign out</button></div>${body}</main></div>
+    <nav class="bot">${items.slice(0, 5).map(i => `<a href="#/${i[1]}" class="${on(i[0])}">${ico(i[3])}${i[2]}</a>`).join('')}${can.admin() ? `<a href="#/settings" class="${on('settings')}">${ico('set')}Settings</a>` : `<a href="#/vendors" class="${on('vendors')}">${ico('vend')}Vendors</a>`}</nav>`;
+  document.querySelectorAll('.tw').forEach((n, k) => { if (sc[k]) n.scrollLeft = sc[k]; });
+  if (keep) { const n = $(keep.sel); if (n && !n.disabled) { n.focus(); if (keep.text) n.value = keep.val; } }
+  if (r.name === 's' && r.id) loadDetail(r.id);
+}
+window.addEventListener('hashchange', () => { window.scrollTo(0, 0); render(); });
+window.addEventListener('focus', () => { if (S.loadedAt && Date.now() - S.loadedAt > 180000 && !$('#modal-root').innerHTML) refresh(true); });
+
+/* ---------- shared pieces ---------- */
+function strip(steps) {
+  let h = '', g = null;
+  for (const x of steps) { const sg = IX.stage.get(x.stage_id); if (g && g !== sg.grp) h += '<i class="dot gap"></i>'; g = sg.grp; const s = stepState(x); h += `<i class="dot ${s}" title="${esc(sg.name)}: ${{ na: 'not needed', done: 'done', late: 'late', prog: 'in process', pend: 'pending' }[s]}${x.plan_date ? ' · plan ' + fmt(x.plan_date) : ''}"></i>`; }
+  return `<div class="strip">${h}</div>`;
+}
+function styleRows(list) {
+  if (!list.length) return `<tr><td colspan="8" class="empty">No styles match.</td></tr>`;
+  return list.slice(0, 400).map(st => {
+    const i = info(st), cur = i.current ? IX.stage.get(i.current.stage_id) : null;
+    return `<tr class="click" data-act="go" data-href="#/s/${st.id}"><td><div class="b">${esc(st.style_code)}${st.priority === 'high' ? ' <span class="chip acc">Priority</span>' : ''}</div><div class="small mute">${esc([st.style_name, st.color].filter(Boolean).join(' · ') || '—')}</div></td>
+    <td class="small">${esc(IX.col.get(st.collection_id)?.name || '')}${st.kind === 'replenish' ? '<br><span class="mute">Replenish</span>' : ''}</td>
+    <td class="num">${nf(st.production_qty || st.planned_qty)}</td><td>${strip(i.steps)}</td>
+    <td class="small">${cur ? esc(cur.name) + (i.current.plan_date ? `<br><span class="${stepState(i.current) === 'late' ? 'b' : 'mute'}" ${stepState(i.current) === 'late' ? 'style="color:var(--bad)"' : ''}>due ${fmt(i.current.plan_date)}</span>` : '') : '—'}</td>
+    <td class="small nowrap">${i.target ? fmt(i.target) : '—'}</td><td class="small nowrap">${i.health === 'done' ? '—' : i.proj ? fmt(i.proj) : '—'}</td><td>${hchip(i.health)}</td></tr>`;
+  }).join('') + (list.length > 400 ? `<tr><td colspan="8" class="empty">Showing first 400 of ${list.length}. Narrow the filters.</td></tr>` : '');
+}
+function filterStyles(colId) {
+  const F = UI.F, qq = F.q.toLowerCase();
+  return S.styles.filter(st => {
+    if (colId ? st.collection_id !== colId : (F.col && st.collection_id !== +F.col)) return false;
+    if (F.kind && st.kind !== F.kind) return false;
+    if (qq && !(`${st.style_code} ${st.style_name || ''} ${st.color || ''}`.toLowerCase().includes(qq))) return false;
+    const i = info(st);
+    if (F.health ? i.health !== F.health : (!colId && (i.health === 'cancel'))) return false;
+    if (F.grp && !(i.current && IX.stage.get(i.current.stage_id).grp === F.grp)) return false;
+    return true;
+  });
+}
+function trackerBlock(colId) {
+  const F = UI.F, o = (v, l, cur) => `<option value="${esc(v)}" ${String(cur) === String(v) ? 'selected' : ''}>${esc(l)}</option>`;
+  return `<div class="filters"><input type="search" placeholder="Search style, name, colour" value="${esc(F.q)}" data-f="q" style="flex:1;min-width:180px">
+  ${colId ? '' : `<select data-f="col"><option value="">All collections</option>${S.collections.map(c => o(c.id, c.name, F.col)).join('')}</select>`}
+  <select data-f="health"><option value="">Any status</option>${Object.entries(HEALTH).map(([k, v]) => o(k, v[0], F.health)).join('')}</select>
+  <select data-f="grp"><option value="">Any stage</option>${IX.groups.map(g => o(g, 'At ' + g, F.grp)).join('')}</select>
+  <select data-f="kind"><option value="">New + replenish</option>${o('new', 'New', F.kind)}${o('replenish', 'Replenish', F.kind)}</select></div>
+  <div class="tw"><table><thead><tr><th>Style</th><th>Collection</th><th class="num">Qty</th><th>Steps</th><th>Now at</th><th>Planned ready</th><th>Projected</th><th>Status</th></tr></thead><tbody id="trk" data-col="${colId || ''}">${styleRows(filterStyles(colId))}</tbody></table></div>
+  <p class="small mute" style="margin-top:8px"><i class="dot done" style="display:inline-block;vertical-align:-2px"></i> done &nbsp; <i class="dot prog" style="display:inline-block;vertical-align:-2px"></i> in process &nbsp; <i class="dot late" style="display:inline-block;vertical-align:-2px"></i> late &nbsp; <i class="dot" style="display:inline-block;vertical-align:-2px"></i> pending &nbsp; <i class="dot na" style="display:inline-block;vertical-align:-2px"></i> not needed</p>`;
+}
+
+/* ---------- views ---------- */
+function vHome() {
+  const act = S.styles.filter(live), t = todayISO(), wk = addDays(t, 7);
+  let late = 0, lateStyles = 0, risk = 0, ok = 0, noplan = 0, due = 0, done = 0, units = 0; const lateSteps = [], byGrp = {};
+  for (const st of S.styles) { const i = info(st); if (i.health === 'done') done++; }
+  for (const st of act) {
+    const i = info(st); if (i.health === 'done') continue;
+    units += st.production_qty || st.planned_qty || 0;
+    if (i.late.length) { lateStyles++; late += i.late.length; i.late.forEach(x => lateSteps.push({ st, x })); }
+    if (i.health === 'risk') risk++; if (i.health === 'ok') ok++; if (i.health === 'noplan') noplan++;
+    i.app.forEach(x => { if (x.status !== 'complete' && x.plan_date && x.plan_date >= t && x.plan_date <= wk) due++; });
+    if (i.current) { const g = IX.stage.get(i.current.stage_id).grp; (byGrp[g] = byGrp[g] || { n: 0, u: 0 }).n++; byGrp[g].u += st.production_qty || st.planned_qty || 0; }
+  }
+  const inProd = act.filter(st => info(st).health !== 'done').length;
+  lateSteps.sort((a, b) => a.x.plan_date < b.x.plan_date ? -1 : 1);
+  const mx = Math.max(1, ...Object.values(byGrp).map(g => g.n));
+  const cols = S.collections.filter(c => c.status !== 'archived').map(c => {
+    const ss = S.styles.filter(s => s.collection_id === c.id && s.status !== 'cancelled'); let a = 0, d = 0, l = 0, np = 0;
+    ss.forEach(s => { const i = info(s); a += i.app.length; d += i.done.length; if (i.late.length) l++; if (i.health === 'noplan') np++; });
+    return { c, n: ss.length, units: ss.reduce((x, s) => x + (s.production_qty || s.planned_qty || 0), 0), pct: a ? Math.round(d / a * 100) : 0, l, np };
+  });
+  return `<div class="top"><div><h1>Namaste ${esc((S.me.full_name || '').split(' ')[0] || '')}</h1><div class="sub">${new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</div></div><span class="sp"></span>
+    ${can.plan() ? '<button class="btn primary" data-act="new-style">+ New style</button>' : ''}</div>
+  <div class="tiles">
+    <div class="tile"><div class="k">Styles in production</div><div class="v">${inProd}</div><div class="s">${nf(units)} units</div></div>
+    <div class="tile ok"><div class="k">On track</div><div class="v">${ok}</div><div class="s">styles</div></div>
+    <div class="tile bad"><div class="k">Delayed</div><div class="v">${lateStyles}</div><div class="s">${late} late step${late === 1 ? '' : 's'}</div></div>
+    <div class="tile warn"><div class="k">At risk</div><div class="v">${risk}</div><div class="s">projected after target</div></div>
+    <div class="tile"><div class="k">Due in 7 days</div><div class="v">${due}</div><div class="s">steps</div></div>
+    <div class="tile"><div class="k">No plan yet</div><div class="v">${noplan}</div><div class="s">need TAT dates</div></div>
+  </div>
+  <div class="grid g2">
+    <div class="card"><div class="hd"><h2>Where everything is</h2><span class="sp"></span><span class="small mute">styles at each stage</span></div>
+      ${Object.keys(byGrp).length ? `<div class="pipe">${IX.groups.map(g => { const v = byGrp[g] || { n: 0, u: 0 }; return `<a href="#/tracker" data-act="grp-filter" data-g="${esc(g)}" class="b small">${esc(g)}</a><div class="pb"><i style="width:${v.n / mx * 100}%"></i></div><div class="small num nowrap">${v.n} · <span class="mute">${nf(v.u)} pcs</span></div>`; }).join('')}</div>` : '<div class="empty">No styles in production.</div>'}</div>
+    <div class="card"><div class="hd"><h2>Needs attention</h2><span class="sp"></span><a class="small" style="color:var(--accent)" href="#/delays">All delays →</a></div>
+      ${lateSteps.length ? `<table>${lateSteps.slice(0, 7).map(({ st, x }) => `<tr class="click" data-act="go" data-href="#/s/${st.id}"><td><span class="b">${esc(st.style_code)}</span> <span class="mute small">${esc(st.color || '')}</span><div class="small mute">${esc(IX.stage.get(x.stage_id).name)} · plan ${fmt(x.plan_date)}</div></td><td class="num"><span class="chip bad">${diffDays(t, x.plan_date)}d late</span></td></tr>`).join('')}</table>` : `<div class="empty">${noplan ? `Nothing is late. ${noplan} style${noplan === 1 ? ' has' : 's have'} no plan dates yet, so delays cannot be flagged for them.` : 'Nothing is late.'}</div>`}</div>
+  </div>
+  <div class="card" style="margin-top:14px;padding:0"><div class="hd" style="padding:16px 16px 0"><h2>Collections</h2></div>
+    <div style="overflow:auto"><table><thead><tr><th>Collection</th><th>Launch</th><th class="num">Styles</th><th class="num">Units</th><th style="min-width:160px">Progress</th><th class="num">Delayed</th><th class="num">No plan</th></tr></thead><tbody>
+    ${cols.map(x => `<tr class="click" data-act="go" data-href="#/c/${x.c.id}"><td class="b">${esc(x.c.name)}</td><td class="small">${fmt(x.c.launch_date)}</td><td class="num">${x.n}</td><td class="num">${nf(x.units)}</td><td><div style="display:flex;align-items:center;gap:8px"><div class="bar" style="flex:1"><i style="width:${x.pct}%"></i></div><span class="small mute">${x.pct}%</span></div></td><td class="num">${x.l ? `<span class="chip bad">${x.l}</span>` : '0'}</td><td class="num">${x.np || 0}</td></tr>`).join('') || '<tr><td colspan="7" class="empty">No collections yet.</td></tr>'}
+    </tbody></table></div></div>`;
+}
+function vTracker() { return `<div class="top"><div><h1>Tracker</h1><div class="sub">Every style, every step.</div></div><span class="sp"></span>${can.plan() ? '<button class="btn primary" data-act="new-style">+ New style</button>' : ''}</div>${trackerBlock(null)}`; }
+function vCollections() {
+  return `<div class="top"><div><h1>Collections</h1><div class="sub">${S.collections.length} collections</div></div><span class="sp"></span>${can.plan() ? '<button class="btn primary" data-act="new-collection">+ New collection</button>' : ''}</div>
+  <div class="grid g3">${S.collections.map(c => { const ss = S.styles.filter(s => s.collection_id === c.id); let a = 0, d = 0, l = 0; ss.forEach(s => { const i = info(s); a += i.app.length; d += i.done.length; if (i.late.length && live(s)) l++; }); const pct = a ? Math.round(d / a * 100) : 0;
+    return `<a class="card" href="#/c/${c.id}"><div class="hd"><h2>${esc(c.name)}</h2><span class="sp"></span><span class="chip ${c.status === 'active' ? 'ok' : ''}">${esc(c.status)}</span></div>
+    <div class="small mute">${ss.length} styles · ${nf(ss.reduce((x, s) => x + (s.production_qty || s.planned_qty || 0), 0))} units${c.launch_date ? ' · launch ' + fmt(c.launch_date) : ''}</div>
+    <div style="display:flex;align-items:center;gap:8px;margin-top:10px"><div class="bar" style="flex:1"><i style="width:${pct}%"></i></div><span class="small mute">${pct}%</span>${l ? `<span class="chip bad">${l} delayed</span>` : ''}</div></a>`; }).join('') || '<div class="empty">No collections yet.</div>'}</div>`;
+}
+function vCollection(id) {
+  const c = IX.col.get(id); if (!c) return '<div class="empty">Collection not found.</div>';
+  return `<div class="top"><div><div class="small mute"><a href="#/collections">Collections</a> /</div><h1>${esc(c.name)}</h1><div class="sub">${esc(c.status)}${c.launch_date ? ' · launch ' + fmt(c.launch_date) : ''}${c.season ? ' · ' + esc(c.season) : ''}</div></div><span class="sp"></span>
+  ${can.plan() ? `<button class="btn" data-act="edit-collection" data-id="${id}">Edit</button><button class="btn" data-act="plan-collection" data-id="${id}">Plan all styles</button><button class="btn primary" data-act="new-style" data-col="${id}">+ New style</button>` : ''}</div>
+  ${c.notes ? `<p class="note">${esc(c.notes)}</p>` : ''}${trackerBlock(id)}`;
+}
+function vWork() {
+  const W = UI.work, t = todayISO(), mine = can.plan() ? IX.groups : S.me.edit_groups;
+  const grps = W.grp ? [W.grp] : mine; const rows = [];
+  for (const st of S.styles) {
+    if (!live(st)) continue; const steps = IX.steps.get(st.id) || []; const map = {}; steps.forEach(x => map[IX.stage.get(x.stage_id).key] = x);
+    for (const x of steps) { if (!x.applicable || x.status === 'complete') continue; const sg = IX.stage.get(x.stage_id); if (!grps.includes(sg.grp)) continue;
+      const rd = ready(x, map); if (W.mode === 'ready' && !rd && x.status !== 'in_process') continue; rows.push({ st, x, sg, rd }); }
+  }
+  rows.sort((a, b) => (a.x.plan_date || '9') < (b.x.plan_date || '9') ? -1 : (a.x.plan_date || '9') > (b.x.plan_date || '9') ? 1 : a.sg.seq - b.sg.seq);
+  const o = (v, l, cur) => `<option value="${esc(v)}" ${cur === v ? 'selected' : ''}>${esc(l)}</option>`;
+  return `<div class="top"><div><h1>My work</h1><div class="sub">${mine.length ? 'Steps you can update' + (can.plan() ? '' : ': ' + esc(mine.join(', '))) : 'You have view-only access. Ask an admin for stage access to update steps.'}</div></div></div>
+  <div class="filters"><select data-w="grp"><option value="">${can.plan() ? 'All stages' : 'All my stages'}</option>${mine.map(g => o(g, g, W.grp)).join('')}</select>
+  <select data-w="mode">${o('ready', 'Ready to work on now', W.mode)}${o('all', 'All open steps', W.mode)}</select><span class="small mute">${rows.length} step${rows.length === 1 ? '' : 's'}</span></div>
+  <div class="tw"><table class="cards"><thead><tr><th>Style</th><th>Step</th><th>Plan</th><th>Status</th><th style="min-width:180px">Remark</th><th></th></tr></thead><tbody>
+  ${rows.slice(0, 300).map(({ st, x, sg, rd }) => { const s = stepState(x); return `<tr><td><a class="b" href="#/s/${st.id}">${esc(st.style_code)}</a> <span class="small mute">${esc(st.color || '')}</span><div class="small mute">${esc(IX.col.get(st.collection_id)?.name || '')} · ${nf(st.production_qty || st.planned_qty)} pcs</div></td>
+    <td><span class="b">${esc(sg.name)}</span>${rd ? '' : '<div class="small mute">waiting on earlier step</div>'}</td>
+    <td class="nowrap">${fmt(x.plan_date)}${s === 'late' ? ` <span class="chip bad">${diffDays(t, x.plan_date)}d late</span>` : ''}</td>
+    <td>${s === 'prog' || (s === 'late' && x.status === 'in_process') ? '<span class="chip warn">In process</span>' : '<span class="chip">Pending</span>'}</td>
+    <td><input type="text" value="${esc(x.remark || '')}" placeholder="Add remark" data-chg="step" data-id="${x.id}" data-field="remark"></td>
+    <td class="nowrap">${x.status === 'pending' ? `<button class="btn sm" data-act="step-start" data-id="${x.id}">Start</button> ` : ''}<button class="btn sm ok" data-act="step-done" data-id="${x.id}">Done</button></td></tr>`; }).join('') || `<tr><td colspan="6" class="empty">Nothing waiting here.</td></tr>`}
+  ${rows.length > 300 ? `<tr><td colspan="6" class="empty">Showing first 300 of ${rows.length}. Pick a stage to narrow down.</td></tr>` : ''}</tbody></table></div>`;
+}
+function delayData() {
+  const t = todayISO(), wk = addDays(t, 7), late = {}, due = []; let n = 0;
+  for (const st of S.styles) { if (!live(st)) continue; for (const x of info(st).app) { if (x.status === 'complete' || !x.plan_date) continue; const sg = IX.stage.get(x.stage_id);
+    if (x.plan_date < t) { (late[sg.grp] = late[sg.grp] || []).push({ st, x, sg, d: diffDays(t, x.plan_date) }); n++; } else if (x.plan_date <= wk) due.push({ st, x, sg }); } }
+  Object.values(late).forEach(a => a.sort((p, r) => r.d - p.d)); due.sort((a, b) => a.x.plan_date < b.x.plan_date ? -1 : 1);
+  return { late, due, n };
+}
+function digestText() {
+  const { late, due, n } = delayData(), act = S.styles.filter(s => live(s) && info(s).health !== 'done').length;
+  let s = `Mulmul Production digest - ${fmt(todayISO())}\nIn production: ${act} styles | Late steps: ${n} | Due in 7 days: ${due.length}\n`;
+  for (const g of IX.groups) { const a = late[g]; if (!a) continue; const own = [...new Set(a.map(r => r.sg.owner_name).filter(Boolean))].join(', ');
+    s += `\n${g.toUpperCase()}${own ? ' (' + own + ')' : ''} - ${a.length} late\n` + a.slice(0, 25).map(r => `- ${r.st.style_code}${r.st.color ? ' ' + r.st.color : ''}: ${r.sg.name}, plan ${fmt(r.x.plan_date)}, ${r.d}d late${r.x.remark ? ' (' + r.x.remark + ')' : ''}`).join('\n') + (a.length > 25 ? `\n- and ${a.length - 25} more` : '') + '\n'; }
+  if (due.length) s += `\nDUE IN NEXT 7 DAYS\n` + due.slice(0, 40).map(r => `- ${fmt(r.x.plan_date)}: ${r.st.style_code}${r.st.color ? ' ' + r.st.color : ''} - ${r.sg.name}`).join('\n') + (due.length > 40 ? `\n- and ${due.length - 40} more` : '') + '\n';
+  if (!n && !due.length) s += '\nNothing late and nothing due this week.\n';
+  return s;
+}
+function vDelays() {
+  const { late, due, n } = delayData();
+  const noplan = S.styles.filter(s => live(s) && info(s).health === 'noplan').length;
+  return `<div class="top"><div><h1>Delays &amp; daily digest</h1><div class="sub">${n} late step${n === 1 ? '' : 's'} · ${due.length} due in the next 7 days</div></div><span class="sp"></span><button class="btn primary" data-act="copy-digest">Copy today's digest</button></div>
+  ${noplan ? `<p class="note">${noplan} style${noplan === 1 ? ' has' : 's have'} no plan dates, so they cannot show as late. Open a collection and use "Plan all styles" to set them.</p>` : ''}
+  <div class="grid g2" style="align-items:start"><div>
+  ${IX.groups.filter(g => late[g]).map(g => { const a = late[g], own = [...new Set(a.map(r => r.sg.owner_name).filter(Boolean))].join(', ');
+    return `<div class="card grp"><h3>${esc(g)} <span class="chip bad">${a.length} late</span><span class="sp"></span><span class="small mute" style="font-weight:400">${esc(own)}</span></h3>
+    <table>${a.slice(0, 60).map(r => `<tr class="click" data-act="go" data-href="#/s/${r.st.id}"><td><span class="b">${esc(r.st.style_code)}</span> <span class="small mute">${esc(r.st.color || '')}</span><div class="small mute">${esc(r.sg.name)} · plan ${fmt(r.x.plan_date)}${r.x.remark ? ' · ' + esc(r.x.remark) : ''}</div></td><td class="num"><span class="chip bad">${r.d}d</span></td></tr>`).join('')}</table></div>`; }).join('') || '<div class="card empty">Nothing is late.</div>'}
+  </div><div>
+  <div class="card grp"><h3>Due in the next 7 days</h3>${due.length ? `<table>${due.slice(0, 60).map(r => `<tr class="click" data-act="go" data-href="#/s/${r.st.id}"><td class="nowrap small">${fmt(r.x.plan_date)}</td><td><span class="b">${esc(r.st.style_code)}</span> <span class="small mute">${esc(r.st.color || '')}</span><div class="small mute">${esc(r.sg.name)}${r.sg.owner_name ? ' · ' + esc(r.sg.owner_name) : ''}</div></td></tr>`).join('')}</table>` : '<div class="empty">Nothing due.</div>'}</div>
+  <div class="card"><h2>Today's digest</h2><pre class="digest">${esc(digestText())}</pre></div></div></div>`;
+}
+function vVendors() {
+  const t = todayISO(), bal = j => (+j.sent_qty || 0) - (+j.received_qty || 0) - (+j.rejected_qty || 0);
+  const open = S.jobs.filter(j => bal(j) > 0), list = UI.jobs === 'open' ? open : S.jobs;
+  const vs = S.vendors.map(v => { const mine = open.filter(j => j.vendor_id === v.id); return { v, n: mine.length, q: mine.reduce((a, j) => a + bal(j), 0), od: mine.filter(j => j.due_on && j.due_on < t).length }; });
+  return `<div class="top"><div><h1>Vendors &amp; job-work</h1><div class="sub">${open.length} open challan${open.length === 1 ? '' : 's'} · ${S.vendors.length} vendors</div></div><span class="sp"></span>${can.vendors() ? '<button class="btn primary" data-act="add-vendor">+ New vendor</button>' : ''}</div>
+  <div class="card" style="padding:0;margin-bottom:14px"><div class="hd" style="padding:16px 16px 0"><h2>Job-work register</h2><span class="sp"></span><select data-j="1"><option value="open" ${UI.jobs === 'open' ? 'selected' : ''}>Open only</option><option value="all" ${UI.jobs === 'all' ? 'selected' : ''}>All</option></select></div>
+  <div style="overflow:auto">${jobTable(list, true)}</div></div>
+  <div class="tw"><table><thead><tr><th>Vendor</th><th>Type</th><th>Contact</th><th>City</th><th class="num">Open challans</th><th class="num">Pending qty</th><th class="num">Overdue</th><th></th></tr></thead><tbody>
+  ${vs.map(({ v, n, q: qq, od }) => `<tr><td class="b">${esc(v.name)}${v.active ? '' : ' <span class="chip">inactive</span>'}</td><td>${esc(v.kind)}</td><td class="small">${esc([v.contact_person, v.phone].filter(Boolean).join(' · ') || '—')}</td><td class="small">${esc(v.city || '—')}</td><td class="num">${n}</td><td class="num">${nf(qq)}</td><td class="num">${od ? `<span class="chip bad">${od}</span>` : '0'}</td><td class="num">${can.vendors() ? `<button class="btn sm" data-act="edit-vendor" data-id="${v.id}">Edit</button>` : ''}</td></tr>`).join('') || '<tr><td colspan="8" class="empty">No vendors yet. Add your dyers, printers, embroiderers and trim suppliers.</td></tr>'}</tbody></table></div>`;
+}
+function jobTable(list, withStyle) {
+  const t = todayISO();
+  if (!list.length) return '<div class="empty">No job-work entries.</div>';
+  return `<table><thead><tr>${withStyle ? '<th>Style</th>' : ''}<th>Process</th><th>Vendor</th><th>Challan</th><th>Sent</th><th class="num">Sent qty</th><th>Due</th><th class="num">Received</th><th class="num">Rejected</th><th class="num">Balance</th><th></th></tr></thead><tbody>
+  ${list.map(j => { const st = IX.style.get(j.style_id), b = (+j.sent_qty || 0) - (+j.received_qty || 0) - (+j.rejected_qty || 0), od = b > 0 && j.due_on && j.due_on < t;
+    return `<tr>${withStyle ? `<td><a class="b" href="#/s/${j.style_id}">${esc(st?.style_code || '')}</a> <span class="small mute">${esc(st?.color || '')}</span></td>` : ''}<td>${esc(j.process)}${j.item ? `<div class="small mute">${esc(j.item)}</div>` : ''}</td><td>${esc(IX.vendor.get(j.vendor_id)?.name || '—')}</td><td class="small">${esc(j.challan_no || '—')}</td><td class="small nowrap">${fmt(j.sent_on)}</td><td class="num">${nf(j.sent_qty)} <span class="mute small">${esc(j.uom)}</span></td><td class="small nowrap">${fmt(j.due_on)}${od ? ' <span class="chip bad">overdue</span>' : ''}</td><td class="num">${nf(j.received_qty)}${j.received_on ? `<div class="small mute">${fmt(j.received_on)}</div>` : ''}</td><td class="num">${nf(j.rejected_qty)}</td><td class="num b">${b > 0 ? nf(b) : '<span class="chip ok">closed</span>'}</td><td class="num">${can.vendors() || can.floor() ? `<button class="btn sm" data-act="edit-job" data-id="${j.id}">Update</button>` : ''}</td></tr>`; }).join('')}</tbody></table>`;
+}
+
+/* ---------- style page ---------- */
+async function loadDetail(id, force) {
+  if (UI.detail.id === id && !force) return;
+  UI.detail = { id, bom: UI.detail.id === id ? UI.detail.bom : [], sizes: UI.detail.id === id ? UI.detail.sizes : [], act: UI.detail.id === id ? UI.detail.act : [] };
+  try {
+    const [bom, sizes, act] = await Promise.all([q(sb.from('bom_items').select('*').eq('style_id', id).order('id')), q(sb.from('style_sizes').select('*').eq('style_id', id).order('seq')), q(sb.from('activity').select('*').eq('style_id', id).order('at', { ascending: false }).limit(60))]);
+    UI.detail = { id, bom, sizes, act };
+    if (route().name === 's' && route().id === id) render();
+  } catch (e) { toast(e.message, true); }
+}
+function imgUrl(p) { return p ? sb.storage.from('style-images').getPublicUrl(p).data.publicUrl : ''; }
+function vStyle(id) {
+  const st = IX.style.get(id); if (!st) return '<div class="empty">Style not found.</div>';
+  const i = info(st), c = IX.col.get(st.collection_id), D = UI.detail.id === id ? UI.detail : { bom: [], sizes: [], act: [] }, P = can.plan();
+  const tabs = [['steps', 'Steps'], ['bom', `BOM & trims${D.bom.length ? ' (' + D.bom.length + ')' : ''}`], ['jobs', `Job-work${S.jobs.filter(j => j.style_id === id).length ? ' (' + S.jobs.filter(j => j.style_id === id).length + ')' : ''}`], ['sizes', 'Sizes'], ['log', 'Activity']];
+  const tab = UI.tab;
+  let body = '';
+  if (tab === 'steps') {
+    const dateVal = st.plan_mode === 'forward' ? st.start_date : st.launch_date;
+    body = `${P ? `<div class="plan"><label>Plan method<select id="pmode"><option value="backward" ${st.plan_mode !== 'forward' ? 'selected' : ''}>Backward from launch date</option><option value="forward" ${st.plan_mode === 'forward' ? 'selected' : ''}>Forward from start date</option></select></label>
+      <label><span id="pdlabel">${st.plan_mode === 'forward' ? 'Start date' : 'Launch date'}</span><input type="date" id="pdate" value="${esc(dateVal || '')}"></label>
+      <button class="btn primary" data-act="plan-style" data-id="${id}">${i.hasPlan ? 'Recalculate plan' : 'Generate plan'}</button>
+      <span class="small mute" style="flex:1;min-width:200px">Uses the days set against each step below. Backward planning keeps ${+S.settings.launch_buffer_days || 0} days between warehouse receipt and launch. Recalculating replaces all plan dates.</span></div>` : ''}
+    <div class="tw"><table><thead><tr><th>Step</th><th>Owner</th><th>Needed</th><th class="num">Days</th><th>Plan</th><th>Actual</th><th>Status</th><th style="min-width:200px">Remark</th><th></th></tr></thead><tbody>
+    ${i.steps.map(x => { const sg = IX.stage.get(x.stage_id), E = can.stage(sg), s = stepState(x), dis = on => on ? '' : 'disabled';
+      return `<tr ${x.applicable ? '' : 'style="opacity:.5"'}><td><span class="b">${esc(sg.name)}</span><div class="small mute">${esc(sg.grp)}</div></td><td class="small">${esc(sg.owner_name || '—')}</td>
+      <td><input type="checkbox" ${x.applicable ? 'checked' : ''} ${dis(P)} data-chg="step" data-id="${x.id}" data-field="applicable"></td>
+      <td class="num"><input type="number" min="0" value="${x.days}" ${dis(P && x.applicable)} data-chg="step" data-id="${x.id}" data-field="days"></td>
+      <td><input type="date" value="${esc(x.plan_date || '')}" ${dis(P && x.applicable)} data-chg="step" data-id="${x.id}" data-field="plan_date"></td>
+      <td><input type="date" value="${esc(x.actual_date || '')}" ${dis(E && x.applicable)} data-chg="step" data-id="${x.id}" data-field="actual_date"></td>
+      <td>${x.applicable ? `<select ${dis(E)} data-chg="step" data-id="${x.id}" data-field="status"><option value="pending" ${x.status === 'pending' ? 'selected' : ''}>Pending</option><option value="in_process" ${x.status === 'in_process' ? 'selected' : ''}>In process</option><option value="complete" ${x.status === 'complete' ? 'selected' : ''}>Complete</option></select>${s === 'late' ? `<div><span class="chip bad">${diffDays(todayISO(), x.plan_date)}d late</span></div>` : ''}` : '<span class="mute small">Not needed</span>'}</td>
+      <td><input type="text" value="${esc(x.remark || '')}" ${dis(E)} data-chg="step" data-id="${x.id}" data-field="remark"></td>
+      <td>${E && x.applicable && x.status !== 'complete' ? `<button class="btn sm ok" data-act="step-done" data-id="${x.id}">Done</button>` : ''}</td></tr>`; }).join('')}</tbody></table></div>`;
+  } else if (tab === 'bom') {
+    const B = can.bom();
+    body = `<div class="filters"><span class="small mute">Fabric, trims and other materials for this style. Required quantity = per piece × production quantity (${nf(st.production_qty || st.planned_qty)}).</span><span class="sp"></span>${B ? `<button class="btn primary" data-act="add-bom" data-id="${id}">+ Add item</button>` : ''}</div>
+    <div class="tw">${D.bom.length ? `<table><thead><tr><th>Item</th><th>Type</th><th class="num">Per pc</th><th class="num">Required</th><th>Vendor</th><th class="num">Ordered</th><th class="num">Received</th><th class="num">Issued</th><th>Status</th><th></th></tr></thead><tbody>
+    ${D.bom.map(b => { const stt = +b.received_qty >= +b.required_qty && +b.required_qty > 0 ? ['Received', 'ok'] : +b.received_qty > 0 ? ['Part received', 'warn'] : +b.ordered_qty > 0 ? ['Ordered', 'info'] : ['Not ordered', ''];
+      return `<tr><td><span class="b">${esc(b.item)}</span>${b.spec ? `<div class="small mute">${esc(b.spec)}</div>` : ''}${b.remark ? `<div class="small mute">${esc(b.remark)}</div>` : ''}</td><td>${esc(b.kind)}</td><td class="num">${+b.per_pc} <span class="small mute">${esc(b.uom)}</span></td><td class="num">${nf(b.required_qty)}</td><td class="small">${esc(IX.vendor.get(b.vendor_id)?.name || '—')}</td><td class="num">${nf(b.ordered_qty)}${b.ordered_on ? `<div class="small mute">${fmt(b.ordered_on)}</div>` : ''}</td><td class="num">${nf(b.received_qty)}${b.received_on ? `<div class="small mute">${fmt(b.received_on)}</div>` : ''}</td><td class="num">${nf(b.issued_qty)}</td><td><span class="chip ${stt[1]}">${stt[0]}</span></td><td>${B ? `<button class="btn sm" data-act="edit-bom" data-id="${b.id}">Edit</button>` : ''}</td></tr>`; }).join('')}</tbody></table>` : '<div class="empty">No BOM items yet.</div>'}</div>`;
+  } else if (tab === 'jobs') {
+    body = `<div class="filters"><span class="small mute">What was sent out for dyeing, printing, embroidery or stitching, and what came back.</span><span class="sp"></span>${can.vendors() || can.floor() ? `<button class="btn primary" data-act="add-job" data-id="${id}">+ New challan</button>` : ''}</div><div class="tw">${jobTable(S.jobs.filter(j => j.style_id === id), false)}</div>`;
+  } else if (tab === 'sizes') {
+    const E = can.floor(), cols = ['planned', 'cut', 'sewn', 'finished', 'dispatched', 'received'], tot = Object.fromEntries(cols.map(k => [k, D.sizes.reduce((a, r) => a + (+r[k] || 0), 0)]));
+    body = `<div class="filters"><span class="small mute">Size-wise quantities through the floor. Size range: ${esc(st.sizes || 'not set')}.</span><span class="sp"></span>${P && !D.sizes.length ? `<button class="btn primary" data-act="setup-sizes" data-id="${id}">Set up sizes</button>` : ''}${P && D.sizes.length ? `<button class="btn" data-act="add-size" data-id="${id}">+ Add size</button>` : ''}</div>
+    <div class="tw">${D.sizes.length ? `<table><thead><tr><th>Size</th>${cols.map(k => `<th class="num">${k[0].toUpperCase() + k.slice(1)}</th>`).join('')}</tr></thead><tbody>
+    ${D.sizes.map(r => `<tr><td class="b">${esc(r.size)}</td>${cols.map(k => `<td class="num"><input type="number" min="0" value="${r[k]}" ${(k === 'planned' ? P : E) ? '' : 'disabled'} data-chg="size" data-id="${r.id}" data-field="${k}"></td>`).join('')}</tr>`).join('')}
+    <tr><td class="b">Total</td>${cols.map(k => `<td class="num b" style="padding-right:17px">${nf(tot[k])}</td>`).join('')}</tr></tbody></table>` : '<div class="empty">No size breakup yet.</div>'}</div>`;
+  } else {
+    const who = id2 => { const p = S.profiles.find(p => p.id === id2); return p ? (p.full_name || p.email) : 'System'; };
+    body = `<div class="card">${D.act.length ? `<div class="act">${D.act.map(a => `<div>${esc(a.detail || a.action)}<small>${esc(who(a.user_id))} · ${new Date(a.at).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</small></div>`).join('')}</div>` : '<div class="empty">No activity yet.</div>'}</div>`;
+  }
+  return `<div class="top"><div><div class="small mute"><a href="#/c/${st.collection_id}">${esc(c?.name || 'Collection')}</a> /</div><h1>${esc(st.style_code)} <span class="mute" style="font-weight:400">${esc(st.color || '')}</span></h1><div class="sub">${esc(st.style_name || '')}</div></div><span class="sp"></span>${hchip(i.health)}${P ? `<button class="btn" data-act="edit-style" data-id="${id}">Edit</button>` : ''}</div>
+  <div class="card shead"><div class="simg" ${st.image_path ? `style="background-image:url('${esc(imgUrl(st.image_path))}')"` : ''} ${P ? `data-act="pick-image" data-id="${id}"` : ''}>${st.image_path ? '' : (P ? 'Add<br>image' : 'No image')}</div>
+    <div class="kv"><div><span>Quantity</span><b>${nf(st.production_qty)} <span class="mute small">of ${nf(st.planned_qty)} planned</span></b></div><div><span>Type</span><b>${st.kind === 'replenish' ? 'Replenish' : 'New'}${st.priority === 'high' ? ' · Priority' : ''}</b></div>
+    <div><span>Fabric</span><b>${esc([st.fabric_top, st.fabric_bottom].filter(Boolean).join(' / ') || '—')}</b></div><div><span>Sizes</span><b>${esc(st.sizes || '—')}</b></div>
+    <div><span>Dupatta</span><b>${esc([st.dupatta_code, st.dupatta_name, st.dupatta_color].filter(Boolean).join(' · ') || '—')}</b></div><div><span>Silhouette</span><b>${esc(st.silhouette || '—')}</b></div>
+    <div><span>Launch date</span><b>${fmt(st.launch_date)}</b></div><div><span>Planned ready</span><b>${fmt(i.target)}</b></div>
+    <div><span>Projected ready</span><b ${i.health === 'risk' || i.health === 'late' ? 'style="color:var(--bad)"' : ''}>${i.allDone ? 'Done' : fmt(i.proj)}${i.target && i.proj && !i.allDone && i.proj > i.target ? ` (+${diffDays(i.proj, i.target)}d)` : ''}</b></div>
+    <div><span>Progress</span><b>${i.done.length} of ${i.app.length} steps</b><div class="bar" style="margin-top:5px"><i style="width:${i.pct}%"></i></div></div></div>
+    <div style="flex-basis:100%">${strip(i.steps)}${st.notes ? `<p class="small mute" style="margin:8px 0 0">${esc(st.notes)}</p>` : ''}</div></div>
+  <input type="file" id="imgfile" accept="image/jpeg,image/png,image/webp" hidden>
+  <div class="tabs">${tabs.map(t => `<button class="${tab === t[0] ? 'on' : ''}" data-act="tab" data-t="${t[0]}">${esc(t[1])}</button>`).join('')}</div>${body}`;
+}
+
+/* ---------- settings ---------- */
+function vSettings() {
+  if (!can.admin()) return '<div class="empty">Admins only.</div>';
+  const pend = S.profiles.filter(p => !p.active);
+  const acc = p => p.role === 'admin' ? 'Everything, plus users and settings' : p.role === 'manager' ? 'Edit everything' : p.role === 'viewer' ? 'View only' : [p.edit_groups.length ? 'Steps: ' + p.edit_groups.join(', ') : null, p.can_plan ? 'Planning' : null, p.can_bom ? 'BOM' : null, p.can_vendors ? 'Vendors' : null].filter(Boolean).join(' · ') || 'View only';
+  return `<div class="top"><div><h1>Settings</h1><div class="sub">People, access and standard days per step.</div></div></div>
+  <div class="card" style="padding:0;margin-bottom:14px"><div class="hd" style="padding:16px 16px 0"><h2>People &amp; access</h2><span class="sp"></span><button class="btn primary" data-act="invite">+ Add person</button></div>
+  ${pend.length ? `<p class="note" style="margin:0 16px 10px">${pend.length} account${pend.length === 1 ? ' is' : 's are'} waiting for approval. Click Edit to give access.</p>` : ''}
+  <div style="overflow:auto"><table><thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Access</th><th>Status</th><th></th></tr></thead><tbody>
+  ${S.profiles.map(p => `<tr><td class="b">${esc(p.full_name || '—')}</td><td class="small">${esc(p.email)}</td><td>${esc(p.role)}</td><td class="small">${esc(acc(p))}</td><td>${p.active ? '<span class="chip ok">Active</span>' : '<span class="chip warn">Waiting</span>'}</td><td class="num"><button class="btn sm" data-act="edit-user" data-id="${p.id}">Edit</button></td></tr>`).join('')}
+  ${S.invites.map(v => `<tr><td class="b">${esc(v.full_name || '—')}</td><td class="small">${esc(v.email)}</td><td>${esc(v.role)}</td><td class="small">${esc(acc(v))}</td><td><span class="chip info">Added, not signed up yet</span></td><td class="num"><button class="btn sm danger-ghost" data-act="del-invite" data-email="${esc(v.email)}">Remove</button></td></tr>`).join('')}</tbody></table></div></div>
+  <div class="card" style="padding:0;margin-bottom:14px"><div class="hd" style="padding:16px 16px 0"><h2>Standard days per step</h2><span class="sp"></span><button class="btn primary" data-act="add-stage">+ Add step</button></div>
+  <p class="small mute" style="margin:0 16px 10px">The standard time (TAT) each step takes. New styles pick up these days and their plan dates are worked out from them. Changing a number here does not change styles already created; edit those on the style page.</p>
+  <div style="overflow:auto"><table><thead><tr><th>Step</th><th>Stage group</th><th>Starts after</th><th>Owner</th><th class="num">Standard days</th><th>Can be skipped</th><th></th></tr></thead><tbody>
+  ${S.stages.map(s => `<tr><td><input type="text" value="${esc(s.name)}" data-chg="stage" data-id="${s.id}" data-field="name" style="min-width:170px;font-weight:600"></td><td>${esc(s.grp)}</td><td class="small mute">${esc(s.after_keys.map(k => S.stages.find(x => x.key === k)?.name).filter(Boolean).join(' + ') || 'Start')}</td><td><input type="text" value="${esc(s.owner_name || '')}" data-chg="stage" data-id="${s.id}" data-field="owner_name" style="min-width:120px"></td><td class="num"><input type="number" min="0" value="${s.default_days}" data-chg="stage" data-id="${s.id}" data-field="default_days"></td><td><input type="checkbox" ${s.optional ? 'checked' : ''} data-chg="stage" data-id="${s.id}" data-field="optional"></td><td class="num"><button class="btn sm danger-ghost" data-act="del-stage" data-id="${s.id}">Remove</button></td></tr>`).join('')}
+  <tr><td colspan="4" class="b">Total if every step runs one after another</td><td class="num b" style="padding-right:17px">${S.stages.reduce((a, x) => a + (+x.default_days || 0), 0)}</td><td colspan="2" class="small mute">Longest path: ${(() => { const r = computePlan(S.stages.map(x => ({ key: x.key, days: x.default_days, applicable: true, after: x.after_keys })), 'forward', todayISO()); return diffDays(r.end, r.start); })()} days start to warehouse</td></tr></tbody></table></div></div>
+  <div class="card"><h2>General</h2><div class="plan" style="border:0;padding:0;margin:0"><label>Days between warehouse receipt and launch<input type="number" min="0" value="${+S.settings.launch_buffer_days || 0}" data-chg="setting" data-key="launch_buffer_days" style="width:120px"></label>
+  <label style="flex:1;min-width:240px">Size run (comma separated, smallest first)<input type="text" value="${esc((S.settings.size_run || []).join(', '))}" data-chg="setting" data-key="size_run"></label></div></div>`;
+}
+
+/* ---------- modal forms ---------- */
+let MODAL = null;
+function closeModal() { $('#modal-root').innerHTML = ''; MODAL = null; }
+function fieldHtml(f) {
+  const cls = f.full || f.type === 'textarea' || f.type === 'checks' ? 'full' : '', v = f.value ?? '';
+  let ctl;
+  if (f.type === 'select') ctl = `<select name="${f.name}">${f.options.map(o => `<option value="${esc(o[0])}" ${String(v) === String(o[0]) ? 'selected' : ''}>${esc(o[1])}</option>`).join('')}</select>`;
+  else if (f.type === 'textarea') ctl = `<textarea name="${f.name}" rows="2">${esc(v)}</textarea>`;
+  else if (f.type === 'checks') ctl = `<div class="checks">${f.options.map(o => `<label><input type="checkbox" name="${f.name}" value="${esc(o[0])}" ${(v || []).includes(o[0]) ? 'checked' : ''}>${esc(o[1])}</label>`).join('')}</div>`;
+  else if (f.type === 'checkbox') ctl = `<div class="checks"><label><input type="checkbox" name="${f.name}" ${v ? 'checked' : ''}>${esc(f.text || 'Yes')}</label></div>`;
+  else ctl = `<input name="${f.name}" type="${f.type || 'text'}" value="${esc(v)}" ${f.required ? 'required' : ''} ${f.type === 'number' ? 'step="any" min="0"' : ''} placeholder="${esc(f.placeholder || '')}">`;
+  return `<label class="${cls}">${esc(f.label)}${ctl}${f.hint ? `<span class="hint">${esc(f.hint)}</span>` : ''}</label>`;
+}
+function formModal({ title, fields, submit, submitLabel = 'Save', danger, note }) {
+  $('#modal-root').innerHTML = `<div class="modal-bg"><form class="modal" id="mform"><header><h3>${esc(title)}</h3><button type="button" class="x" data-act="modal-close">×</button></header>
+  <div class="mbody">${note ? `<p class="note">${esc(note)}</p>` : ''}<div class="fgrid">${fields.map(fieldHtml).join('')}</div></div>
+  <footer>${danger ? `<button type="button" class="btn danger-ghost" data-act="modal-danger">${esc(danger.label)}</button>` : ''}<span class="sp"></span><button type="button" class="btn ghost" data-act="modal-close">Cancel</button><button class="btn primary" type="submit">${esc(submitLabel)}</button></footer></form></div>`;
+  MODAL = { submit, danger, fields };
+  const first = $('#mform input:not([type=checkbox]),#mform select'); if (first) first.focus();
+}
+function readForm(form, fields) {
+  const v = {};
+  for (const f of fields) {
+    if (f.type === 'checks') v[f.name] = [...form.querySelectorAll(`[name="${f.name}"]:checked`)].map(x => x.value);
+    else if (f.type === 'checkbox') v[f.name] = form.querySelector(`[name="${f.name}"]`).checked;
+    else { let x = form.querySelector(`[name="${f.name}"]`).value.trim(); v[f.name] = f.type === 'number' ? (x === '' ? 0 : +x) : (x === '' ? null : x); }
+  }
+  return v;
+}
+const vendorOpts = () => [['', '— none —'], ...S.vendors.filter(v => v.active).map(v => [v.id, `${v.name} (${v.kind})`])];
+const VKINDS = ['Fabric', 'Dyeing', 'Printing', 'Embroidery', 'Trims', 'Stitching', 'Other'].map(k => [k, k]);
+
+function collectionForm(c) {
+  formModal({ title: c ? 'Edit collection' : 'New collection', fields: [
+    { name: 'name', label: 'Collection name', value: c?.name, required: true, full: true }, { name: 'season', label: 'Season', value: c?.season },
+    { name: 'launch_date', label: 'Launch date', type: 'date', value: c?.launch_date },
+    { name: 'status', label: 'Status', type: 'select', value: c?.status || 'active', options: [['planning', 'Planning'], ['active', 'Active'], ['completed', 'Completed'], ['archived', 'Archived']] },
+    { name: 'notes', label: 'Notes', type: 'textarea', value: c?.notes }],
+    submit: async v => { if (c) { const d = (await q(sb.from('collections').update(v).eq('id', c.id).select()))[0]; if (!d) throw new Error('You do not have access to edit collections.'); Object.assign(c, d); } else { const d = (await q(sb.from('collections').insert({ ...v, created_by: S.me.id }).select()))[0]; S.collections.push(d); reindex(); location.hash = '#/c/' + d.id; } render(); } });
+}
+function styleForm(st, colId) {
+  const opt = S.stages.filter(s => s.optional), og = [...new Set(opt.map(s => s.grp))];
+  const base = [
+    { name: 'collection_id', label: 'Collection', type: 'select', value: st?.collection_id || colId || S.collections[0]?.id, options: S.collections.map(c => [c.id, c.name]) },
+    { name: 'kind', label: 'Type', type: 'select', value: st?.kind || 'new', options: [['new', 'New style'], ['replenish', 'Replenish']] },
+    { name: 'style_code', label: 'Style code', value: st?.style_code, required: true }, { name: 'style_name', label: 'Style name', value: st?.style_name },
+    st ? { name: 'color', label: 'Colour', value: st.color } : { name: 'colors', label: 'Colours', placeholder: 'Navy, Yellow', hint: 'Separate with commas. One tracking row is created per colour.' },
+    { name: 'silhouette', label: 'Silhouette', value: st?.silhouette },
+    { name: 'fabric_top', label: 'Fabric (top)', value: st?.fabric_top }, { name: 'fabric_bottom', label: 'Fabric (bottom)', value: st?.fabric_bottom },
+    { name: 'planned_qty', label: st ? 'Planned quantity' : 'Planned quantity per colour', type: 'number', value: st?.planned_qty }, { name: 'production_qty', label: st ? 'Production quantity' : 'Production quantity per colour', type: 'number', value: st?.production_qty },
+    { name: 'sizes', label: 'Size range', value: st?.sizes, placeholder: 'XXS-4XL' }, { name: 'priority', label: 'Priority', type: 'select', value: st?.priority || 'normal', options: [['normal', 'Normal'], ['high', 'High']] },
+    { name: 'dupatta_code', label: 'Dupatta style no', value: st?.dupatta_code }, { name: 'dupatta_name', label: 'Dupatta name', value: st?.dupatta_name },
+    { name: 'dupatta_color', label: 'Dupatta colour', value: st?.dupatta_color },
+    st ? { name: 'status', label: 'Status', type: 'select', value: st.status, options: [['active', 'Active'], ['on_hold', 'On hold'], ['completed', 'Completed'], ['cancelled', 'Cancelled']] } : { name: 'plan_mode', label: 'Plan method', type: 'select', value: 'backward', options: [['backward', 'Backward from launch date'], ['forward', 'Forward from start date']] },
+  ];
+  if (!st) base.push({ name: 'plan_date', label: 'Launch date or start date', type: 'date', hint: 'Launch date for backward planning, start date for forward. Leave empty to plan later.' },
+    { name: 'processes', label: 'Processes this style needs', type: 'checks', value: og, options: og.map(g => [g, g]) });
+  base.push({ name: 'notes', label: 'Notes', type: 'textarea', value: st?.notes });
+  formModal({ title: st ? `Edit ${st.style_code}` : 'New style', fields: base, submitLabel: st ? 'Save' : 'Create style',
+    danger: st && can.manager() ? { label: 'Delete style', run: async () => { if (!confirm(`Delete ${st.style_code} ${st.color || ''} and all its tracking data?`)) return false; await q(sb.from('styles').delete().eq('id', st.id)); S.styles = S.styles.filter(x => x.id !== st.id); S.steps = S.steps.filter(x => x.style_id !== st.id); S.jobs = S.jobs.filter(x => x.style_id !== st.id); reindex(); location.hash = '#/c/' + st.collection_id; } } : null,
+    submit: async v => {
+      v.collection_id = +v.collection_id;
+      if (st) { const d = (await q(sb.from('styles').update(v).eq('id', st.id).select()))[0]; if (!d) throw new Error('You do not have access to edit styles.'); Object.assign(st, d); IX.info.clear(); render(); return; }
+      const colors = (v.colors || '').split(',').map(s => s.trim()).filter(Boolean); if (!colors.length) colors.push(null);
+      const { colors: _c, plan_mode, plan_date, processes, ...rest } = v; let firstId = null;
+      for (const color of colors) {
+        const rows = S.stages.map(s => ({ key: s.key, days: s.default_days, applicable: !s.optional || processes.includes(s.grp), after: s.after_keys, id: s.id }));
+        const plan = plan_date ? computePlan(rows, plan_mode, plan_date) : null;
+        const ins = { ...rest, color, created_by: S.me.id, plan_mode: plan_date ? plan_mode : null, launch_date: plan_date && plan_mode === 'backward' ? plan_date : (IX.col.get(v.collection_id)?.launch_date || null), start_date: plan ? plan.start : null };
+        const ns = (await q(sb.from('styles').insert(ins).select()))[0];
+        const steps = await q(sb.from('style_steps').insert(rows.map(r => ({ style_id: ns.id, stage_id: r.id, applicable: r.applicable, days: r.days, plan_date: plan ? plan.dates[r.key] : null }))).select());
+        S.styles.push(ns); S.steps.push(...steps); firstId = firstId || ns.id; logAct(ns.id, 'created', 'Style created' + (plan ? ` with ${plan_mode} plan, ready by ${fmt(plan.end)}` : ''));
+      }
+      reindex(); UI.tab = 'steps'; location.hash = '#/s/' + firstId; render(); const ns0 = IX.style.get(firstId); toast(ns0.start_date && ns0.start_date < todayISO() && plan_mode === 'backward' ? `Created. To hit this launch, work needed to start by ${fmt(ns0.start_date)}, so earlier steps show as late.` : colors.length > 1 ? `${colors.length} colours created` : 'Style created');
+    } });
+}
+async function applyPlan(styles, mode, date) {
+  const rows = [], upd = [];
+  for (const st of styles) {
+    const steps = IX.steps.get(st.id) || []; if (!steps.length) continue;
+    const plan = computePlan(steps.map(x => { const sg = IX.stage.get(x.stage_id); return { key: sg.key, days: x.days, applicable: x.applicable, after: sg.after_keys }; }), mode, date);
+    steps.forEach(x => rows.push({ style_id: st.id, stage_id: x.stage_id, plan_date: plan.dates[IX.stage.get(x.stage_id).key], _x: x }));
+    upd.push({ st, patch: { plan_mode: mode, start_date: plan.start, launch_date: mode === 'backward' ? date : st.launch_date }, end: plan.end });
+  }
+  for (let i = 0; i < rows.length; i += 500) {
+    const part = rows.slice(i, i + 500);
+    await q(sb.from('style_steps').upsert(part.map(({ _x, ...r }) => r), { onConflict: 'style_id,stage_id' }));
+    part.forEach(r => r._x.plan_date = r.plan_date);
+  }
+  for (const u of upd) { const d = (await q(sb.from('styles').update(u.patch).eq('id', u.st.id).select()))[0]; if (d) Object.assign(u.st, d); logAct(u.st.id, 'plan', `Plan ${mode === 'backward' ? 'worked back from launch ' : 'set forward from '}${fmt(date)}; ready by ${fmt(u.end)}`); }
+  IX.info.clear();
+}
+function planCollectionForm(c) {
+  const ss = S.styles.filter(s => s.collection_id === c.id && live(s));
+  formModal({ title: `Plan all styles in ${c.name}`, submitLabel: 'Set plan dates', note: `${ss.length} active styles. Plan dates are worked out from each style's step days. Actual dates and statuses are not touched.`, fields: [
+    { name: 'mode', label: 'Plan method', type: 'select', value: 'backward', options: [['backward', 'Backward from launch date'], ['forward', 'Forward from start date']] },
+    { name: 'date', label: 'Launch date or start date', type: 'date', value: c.launch_date, required: true },
+    { name: 'only', label: 'Which styles', type: 'select', value: 'noplan', options: [['noplan', 'Only styles without a plan'], ['all', 'All active styles (replace existing plans)']] }],
+    submit: async v => { if (!v.date) throw new Error('Pick a date.'); const list = v.only === 'all' ? ss : ss.filter(s => !info(s).hasPlan); if (!list.length) throw new Error('No styles to plan.'); await applyPlan(list, v.mode, v.date); render(); toast(`${list.length} styles planned`); } });
+}
+function bomForm(styleId, b) {
+  const st = IX.style.get(styleId), qty = st.production_qty || st.planned_qty || 0;
+  formModal({ title: b ? 'Edit BOM item' : 'Add BOM item', note: `Leave "Required" at 0 to calculate it as per piece × ${nf(qty)} pieces.`, fields: [
+    { name: 'item', label: 'Item', value: b?.item, required: true, placeholder: 'e.g. Gota lace, Raw silk' }, { name: 'kind', label: 'Type', type: 'select', value: b?.kind || 'Trim', options: [['Fabric', 'Fabric'], ['Trim', 'Trim'], ['Other', 'Other']] },
+    { name: 'spec', label: 'Specification', value: b?.spec, placeholder: 'colour, width, code' }, { name: 'uom', label: 'Unit', value: b?.uom || 'pcs', placeholder: 'mtr, pcs, kg' },
+    { name: 'per_pc', label: 'Consumption per piece', type: 'number', value: b?.per_pc }, { name: 'required_qty', label: 'Required', type: 'number', value: b?.required_qty },
+    { name: 'vendor_id', label: 'Vendor', type: 'select', value: b?.vendor_id ?? '', options: vendorOpts() }, { name: 'ordered_qty', label: 'Ordered qty', type: 'number', value: b?.ordered_qty },
+    { name: 'ordered_on', label: 'Ordered on', type: 'date', value: b?.ordered_on }, { name: 'received_qty', label: 'Received qty', type: 'number', value: b?.received_qty },
+    { name: 'received_on', label: 'Received on', type: 'date', value: b?.received_on }, { name: 'issued_qty', label: 'Issued to floor', type: 'number', value: b?.issued_qty },
+    { name: 'remark', label: 'Remark', type: 'textarea', value: b?.remark }],
+    danger: b ? { label: 'Delete item', run: async () => { await q(sb.from('bom_items').delete().eq('id', b.id)); UI.detail.bom = UI.detail.bom.filter(x => x.id !== b.id); } } : null,
+    submit: async v => { v.vendor_id = v.vendor_id ? +v.vendor_id : null; if (!v.required_qty) v.required_qty = Math.ceil(v.per_pc * qty * 100) / 100;
+      if (b) { const d = (await q(sb.from('bom_items').update(v).eq('id', b.id).select()))[0]; if (!d) throw new Error('You do not have BOM access.'); Object.assign(b, d); }
+      else { const d = (await q(sb.from('bom_items').insert({ ...v, style_id: styleId }).select()))[0]; UI.detail.bom.push(d); logAct(styleId, 'bom', `BOM item added: ${v.item}`); } render(); } });
+}
+function jobForm(styleId, j) {
+  formModal({ title: j ? 'Update challan' : 'New job-work challan', fields: [
+    { name: 'process', label: 'Process', type: 'select', value: j?.process || 'Dyeing', options: ['Dyeing', 'Printing', 'Embroidery', 'Stitching', 'Finishing', 'Other'].map(k => [k, k]) }, { name: 'vendor_id', label: 'Vendor', type: 'select', value: j?.vendor_id ?? '', options: vendorOpts() },
+    { name: 'challan_no', label: 'Challan no', value: j?.challan_no }, { name: 'item', label: 'What was sent', value: j?.item, placeholder: 'e.g. Top fabric, cut panels' },
+    { name: 'sent_qty', label: 'Sent qty', type: 'number', value: j?.sent_qty }, { name: 'uom', label: 'Unit', value: j?.uom || 'pcs' },
+    { name: 'sent_on', label: 'Sent on', type: 'date', value: j?.sent_on || todayISO() }, { name: 'due_on', label: 'Due back on', type: 'date', value: j?.due_on },
+    { name: 'received_qty', label: 'Received qty (total so far)', type: 'number', value: j?.received_qty }, { name: 'received_on', label: 'Last received on', type: 'date', value: j?.received_on },
+    { name: 'rejected_qty', label: 'Rejected / short qty', type: 'number', value: j?.rejected_qty }, { name: 'remark', label: 'Remark', type: 'textarea', value: j?.remark }],
+    danger: j && can.vendors() ? { label: 'Delete challan', run: async () => { await q(sb.from('job_works').delete().eq('id', j.id)); S.jobs = S.jobs.filter(x => x.id !== j.id); } } : null,
+    submit: async v => { v.vendor_id = v.vendor_id ? +v.vendor_id : null;
+      if (j) { const d = (await q(sb.from('job_works').update(v).eq('id', j.id).select()))[0]; if (!d) throw new Error('You do not have access to update job-work.'); Object.assign(j, d); logAct(j.style_id, 'job', `${v.process} challan updated: received ${v.received_qty} of ${v.sent_qty}`); }
+      else { const d = (await q(sb.from('job_works').insert({ ...v, style_id: styleId, created_by: S.me.id }).select()))[0]; S.jobs.push(d); logAct(styleId, 'job', `${v.process} challan created: ${v.sent_qty} ${v.uom} sent`); } render(); } });
+}
+function vendorForm(v0) {
+  formModal({ title: v0 ? 'Edit vendor' : 'New vendor', fields: [
+    { name: 'name', label: 'Vendor name', value: v0?.name, required: true }, { name: 'kind', label: 'Type', type: 'select', value: v0?.kind || 'Dyeing', options: VKINDS },
+    { name: 'contact_person', label: 'Contact person', value: v0?.contact_person }, { name: 'phone', label: 'Phone', value: v0?.phone }, { name: 'city', label: 'City', value: v0?.city },
+    { name: 'active', label: 'Status', type: 'checkbox', text: 'Active', value: v0 ? v0.active : true }, { name: 'notes', label: 'Notes', type: 'textarea', value: v0?.notes }],
+    submit: async v => { if (v0) { const d = (await q(sb.from('vendors').update(v).eq('id', v0.id).select()))[0]; if (!d) throw new Error('You do not have vendor access.'); Object.assign(v0, d); } else { S.vendors.push((await q(sb.from('vendors').insert(v).select()))[0]); reindex(); } render(); } });
+}
+function stageForm() {
+  const pos = S.stages.map(x => [x.id, 'After ' + x.name]);
+  formModal({ title: 'Add a step', submitLabel: 'Add step', note: 'The step is added to the standard list for new styles. Tick the last box to also add it to styles already in production.', fields: [
+    { name: 'name', label: 'Step name', required: true, placeholder: 'e.g. Quality Check' }, { name: 'default_days', label: 'Standard days', type: 'number', value: 1 },
+    { name: 'pos', label: 'Position in the flow', type: 'select', value: S.stages[S.stages.length - 1]?.id, options: pos },
+    { name: 'grp', label: 'Stage group', placeholder: IX.groups.join(', '), hint: 'Use an existing group or type a new one. Access is given per group.' },
+    { name: 'owner_name', label: 'Owner' }, { name: 'optional', label: 'Skippable', type: 'checkbox', text: 'Not every style needs this step' },
+    { name: 'link', label: 'Flow', type: 'checkbox', text: 'The step that follows must wait for this one', value: true },
+    { name: 'existing', label: 'Styles in production', type: 'checkbox', text: 'Also add this step to active styles (as pending, no plan date)' }],
+    submit: async v => {
+      const prev = IX.stage.get(+v.pos), idx = S.stages.indexOf(prev), next = S.stages[idx + 1];
+      const key = v.name.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '').slice(0, 24) + '_' + Date.now().toString(36).slice(-4);
+      let seq = next ? Math.floor((prev.seq + next.seq) / 2) : prev.seq + 10;
+      if (next && (seq === prev.seq || seq === next.seq)) { for (let k = 0; k < S.stages.length; k++) { const ns = (k + 1) * 20; if (S.stages[k].seq !== ns) Object.assign(S.stages[k], (await q(sb.from('stages').update({ seq: ns }).eq('id', S.stages[k].id).select()))[0]); } seq = prev.seq + 10; }
+      const d = (await q(sb.from('stages').insert({ key, name: v.name, grp: v.grp || prev.grp, seq, default_days: v.default_days, after_keys: [prev.key], optional: v.optional, owner_name: v.owner_name, active: true }).select()))[0];
+      if (!d) throw new Error('Only admins can add steps.');
+      if (v.link && next) Object.assign(next, (await q(sb.from('stages').update({ after_keys: [...new Set([...next.after_keys.filter(k => k !== prev.key), key])] }).eq('id', next.id).select()))[0]);
+      S.stages.push(d);
+      if (v.existing) { const rows = S.styles.filter(live).map(st => ({ style_id: st.id, stage_id: d.id, days: d.default_days, applicable: true })); for (let i = 0; i < rows.length; i += 500) S.steps.push(...await q(sb.from('style_steps').insert(rows.slice(i, i + 500)).select())); }
+      reindex(); render(); toast('Step added');
+    } });
+}
+async function removeStage(id) {
+  const sg = IX.stage.get(id), used = S.steps.filter(x => x.stage_id === id && (x.status !== 'pending' || x.actual_date)).length;
+  if (!confirm(`Remove "${sg.name}" from the flow?${used ? ` ${used} style step(s) already have progress recorded against it; they will be hidden, not deleted.` : ''} New styles will no longer get this step.`)) return;
+  try {
+    for (const o of S.stages) if (o.after_keys.includes(sg.key)) Object.assign(o, (await q(sb.from('stages').update({ after_keys: [...new Set(o.after_keys.flatMap(k => k === sg.key ? sg.after_keys : [k]))] }).eq('id', o.id).select()))[0]);
+    const d = (await q(sb.from('stages').update({ active: false }).eq('id', id).select()))[0]; if (!d) throw new Error('Only admins can remove steps.');
+    S.stages = S.stages.filter(x => x.id !== id); reindex(); render(); toast('Step removed');
+  } catch (e) { toast(e.message, true); }
+}
+function userFields(p) {
+  return [{ name: 'full_name', label: 'Name', value: p?.full_name },
+  { name: 'role', label: 'Role', type: 'select', value: p?.role || 'member', options: [['viewer', 'Viewer: can only see'], ['member', 'Member: access as ticked below'], ['manager', 'Manager: can edit everything'], ['admin', 'Admin: everything + users and settings']] },
+  { name: 'edit_groups', label: 'Member can update steps in', type: 'checks', value: p?.edit_groups || [], options: IX.groups.map(g => [g, g]) },
+  { name: 'can_plan', label: 'Planning', type: 'checkbox', text: 'Create styles and set plan dates', value: p?.can_plan }, { name: 'can_bom', label: 'BOM', type: 'checkbox', text: 'Edit BOM and trims', value: p?.can_bom },
+  { name: 'can_vendors', label: 'Vendors', type: 'checkbox', text: 'Edit vendors and job-work', value: p?.can_vendors }];
+}
+function userForm(p) {
+  formModal({ title: `Access for ${p.full_name || p.email}`, note: p.email, fields: [...userFields(p), { name: 'active', label: 'Account', type: 'checkbox', text: 'Active (can sign in and see data)', value: p.active }],
+    submit: async v => { if (p.id === S.me.id && (v.role !== 'admin' || !v.active)) throw new Error('You cannot remove your own admin access.'); const d = (await q(sb.from('profiles').update(v).eq('id', p.id).select()))[0]; if (!d) throw new Error('Not allowed.'); Object.assign(p, d); render(); } });
+}
+function inviteForm() {
+  formModal({ title: 'Add person', submitLabel: 'Add', note: 'Add the Google email they will sign in with (work or personal) and tick their access. When they open the app and sign in with Google using that email, they get this access straight away.', fields: [{ name: 'email', label: 'Email', type: 'email', required: true, full: true }, ...userFields(null)],
+    submit: async v => { v.email = v.email.toLowerCase(); const ex = S.profiles.find(p => p.email === v.email);
+      if (ex) { const { email, ...rest } = v; if (!rest.full_name) delete rest.full_name; const d = (await q(sb.from('profiles').update({ ...rest, active: true }).eq('id', ex.id).select()))[0]; Object.assign(ex, d); toast('Existing account approved'); }
+      else { const d = (await q(sb.from('invites').upsert({ ...v, invited_by: S.me.id }).select()))[0]; S.invites = S.invites.filter(i => i.email !== d.email).concat(d); } render(); } });
+}
+
+/* ---------- mutations ---------- */
+async function patchStep(id, patch) {
+  const x = IX.step.get(id);
+  try { const d = (await q(sb.from('style_steps').update(patch).eq('id', id).select()))[0]; if (!d) throw new Error('You do not have access to update this step.'); Object.assign(x, d); IX.info.delete(x.style_id); render(); }
+  catch (e) { toast(e.message, true); render(); }
+}
+async function onChange(el) {
+  const kind = el.dataset.chg, id = +el.dataset.id, f = el.dataset.field;
+  if (kind === 'step') {
+    const x = IX.step.get(id), val = el.type === 'checkbox' ? el.checked : el.value; let p = {};
+    if (f === 'status') { p.status = val; if (val === 'complete' && !x.actual_date) p.actual_date = todayISO(); if (val !== 'complete') p.actual_date = null; }
+    else if (f === 'actual_date') { p.actual_date = val || null; if (val) p.status = 'complete'; else if (x.status === 'complete') p.status = 'in_process'; }
+    else if (f === 'days') p.days = Math.max(0, parseInt(val) || 0);
+    else if (f === 'plan_date') p.plan_date = val || null;
+    else if (f === 'remark') p.remark = val.trim() || null;
+    else if (f === 'applicable') p.applicable = val;
+    return patchStep(id, p);
+  }
+  try {
+    if (kind === 'size') { const r = UI.detail.sizes.find(s => s.id === id), v = Math.max(0, parseInt(el.value) || 0); const d = (await q(sb.from('style_sizes').update({ [f]: v }).eq('id', id).select()))[0]; if (!d) throw new Error('You do not have access to update quantities.'); Object.assign(r, d); render(); }
+    else if (kind === 'stage') { const s = IX.stage.get(id), v = el.type === 'checkbox' ? el.checked : f === 'default_days' ? Math.max(0, parseInt(el.value) || 0) : (el.value.trim() || null); if (f === 'name' && !v) throw new Error('A step needs a name.'); const d = (await q(sb.from('stages').update({ [f]: v }).eq('id', id).select()))[0]; if (!d) throw new Error('Only admins can change this.'); Object.assign(s, d); render(); toast('Saved'); }
+    else if (kind === 'setting') { const k = el.dataset.key, v = k === 'size_run' ? el.value.split(',').map(s => s.trim().toUpperCase()).filter(Boolean) : Math.max(0, parseInt(el.value) || 0); await q(sb.from('settings').upsert({ key: k, value: v })); S.settings[k] = v; toast('Saved'); }
+  } catch (e) { toast(e.message, true); render(); }
+}
+async function uploadImage(file, id) {
+  if (file.size > 5 * 1024 * 1024) return toast('Image must be under 5 MB', true);
+  try { const st = IX.style.get(id), path = `${id}/${Date.now()}.${(file.name.split('.').pop() || 'jpg').toLowerCase()}`; const { error } = await sb.storage.from('style-images').upload(path, file, { contentType: file.type }); if (error) throw error;
+    const d = (await q(sb.from('styles').update({ image_path: path }).eq('id', id).select()))[0]; Object.assign(st, d); render(); toast('Image added'); } catch (e) { toast(e.message, true); }
+}
+
+/* ---------- events ---------- */
+const ACT = {
+  'reload': () => { bootUser = null; boot(S.session); }, 'signout': () => sb.auth.signOut(), 'refresh': () => refresh(),
+  'google': () => sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + location.pathname, queryParams: { prompt: 'select_account' } } }).then(({ error }) => error && toast(error.message, true)),
+  'auth-mode': el => { UI.authMode = el.dataset.m; renderAuth(); },
+  'go': el => { location.hash = el.dataset.href; },
+  'grp-filter': el => { UI.F = { q: '', col: '', health: '', grp: el.dataset.g, kind: '' }; },
+  'tab': el => { UI.tab = el.dataset.t; render(); if (UI.tab === 'log') loadDetail(route().id, true); },
+  'modal-close': closeModal,
+  'modal-danger': async () => { try { const r = await MODAL.danger.run(); if (r !== false) { closeModal(); render(); } } catch (e) { toast(e.message, true); } },
+  'new-collection': () => collectionForm(null), 'edit-collection': el => collectionForm(IX.col.get(+el.dataset.id)),
+  'plan-collection': el => planCollectionForm(IX.col.get(+el.dataset.id)),
+  'new-style': el => { if (!S.collections.length) return toast('Create a collection first', true); styleForm(null, el.dataset.col ? +el.dataset.col : null); },
+  'edit-style': el => styleForm(IX.style.get(+el.dataset.id)),
+  'plan-style': async el => { const st = IX.style.get(+el.dataset.id), mode = $('#pmode').value, date = $('#pdate').value; if (!date) return toast(mode === 'forward' ? 'Pick a start date' : 'Pick a launch date', true); el.disabled = true; try { await applyPlan([st], mode, date); toast(st.start_date && st.start_date < todayISO() && mode === 'backward' ? `Plan set. To hit this launch, work needed to start by ${fmt(st.start_date)}, so earlier steps show as late.` : 'Plan updated'); } catch (e) { toast(e.message, true); } render(); },
+  'step-done': el => patchStep(+el.dataset.id, { status: 'complete', actual_date: todayISO() }),
+  'step-start': el => patchStep(+el.dataset.id, { status: 'in_process' }),
+  'add-bom': el => bomForm(+el.dataset.id, null), 'edit-bom': el => bomForm(route().id, UI.detail.bom.find(b => b.id === +el.dataset.id)),
+  'add-job': el => jobForm(+el.dataset.id, null), 'edit-job': el => { const j = S.jobs.find(x => x.id === +el.dataset.id); jobForm(j.style_id, j); },
+  'add-vendor': () => vendorForm(null), 'edit-vendor': el => vendorForm(IX.vendor.get(+el.dataset.id)),
+  'setup-sizes': async el => { const id = +el.dataset.id, st = IX.style.get(id), list = sizeList(st.sizes); try { UI.detail.sizes = await q(sb.from('style_sizes').insert(list.map((s, i) => ({ style_id: id, size: s, seq: i }))).select()); UI.detail.sizes.sort((a, b) => a.seq - b.seq); render(); } catch (e) { toast(e.message, true); } },
+  'add-size': el => { const id = +el.dataset.id; formModal({ title: 'Add size', fields: [{ name: 'size', label: 'Size', required: true }, { name: 'planned', label: 'Planned qty', type: 'number' }], submit: async v => { const d = (await q(sb.from('style_sizes').insert({ style_id: id, size: v.size.toUpperCase(), planned: v.planned, seq: UI.detail.sizes.length }).select()))[0]; UI.detail.sizes.push(d); render(); } }); },
+  'pick-image': () => $('#imgfile').click(),
+  'copy-digest': async () => { const t = digestText(); try { await navigator.clipboard.writeText(t); toast('Digest copied. Paste it in your team chat.'); } catch { toast('Could not copy. Select the text in the digest box instead.', true); } },
+  'add-stage': stageForm, 'del-stage': el => removeStage(+el.dataset.id),
+  'invite': inviteForm, 'edit-user': el => userForm(S.profiles.find(p => p.id === el.dataset.id)),
+  'del-invite': async el => { try { await q(sb.from('invites').delete().eq('email', el.dataset.email)); S.invites = S.invites.filter(i => i.email !== el.dataset.email); render(); } catch (e) { toast(e.message, true); } },
+};
+document.addEventListener('click', e => {
+  if (e.target.closest('input,select,textarea,label') && !e.target.closest('[data-act="pick-image"]')) return;
+  const inner = e.target.closest('a[href],button'); const el = e.target.closest('[data-act]'); if (!el) return;
+  if (el.dataset.act === 'go' && inner && inner !== el) return;
+  if (el.tagName === 'A' && el.dataset.act !== 'grp-filter' && el.dataset.act !== 'auth-mode') return;
+  const fn = ACT[el.dataset.act]; if (fn) fn(el);
+});
+document.addEventListener('submit', async e => {
+  e.preventDefault();
+  if (e.target.id === 'mform' && MODAL) { const b = e.target.querySelector('button[type=submit]'); b.disabled = true; try { const r = await MODAL.submit(readForm(e.target, MODAL.fields)); if (r !== false) closeModal(); } catch (err) { toast(err.message, true); b.disabled = false; } }
+});
+document.addEventListener('change', e => {
+  const el = e.target;
+  if (el.id === 'imgfile' && el.files[0]) return uploadImage(el.files[0], route().id);
+  if (el.id === 'pmode') { $('#pdlabel').textContent = el.value === 'forward' ? 'Start date' : 'Launch date'; return; }
+  if (el.dataset.chg) return onChange(el);
+  if (el.dataset.f && el.tagName === 'SELECT') { UI.F[el.dataset.f] = el.value; const tb = $('#trk'); tb.innerHTML = styleRows(filterStyles(+tb.dataset.col || null)); return; }
+  if (el.dataset.w) { UI.work[el.dataset.w] = el.value; return render(); }
+  if (el.dataset.j) { UI.jobs = el.value; return render(); }
+});
+document.addEventListener('input', e => { const el = e.target; if (el.dataset.f === 'q') { UI.F.q = el.value; const tb = $('#trk'); tb.innerHTML = styleRows(filterStyles(+tb.dataset.col || null)); } });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && MODAL) closeModal(); });
+</script>
+</body>
+</html>
