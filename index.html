@@ -79,6 +79,7 @@ td input[type=number]{width:64px;text-align:right}td select{min-width:112px}td i
 .fgrid input,.fgrid select,.fgrid textarea{color:var(--ink);font-size:14px}
 .checks{display:flex;flex-wrap:wrap;gap:6px 14px;color:var(--ink);font-size:13px}.checks label{flex-direction:row;align-items:center;gap:6px;color:var(--ink);font-size:13px}
 .note{background:var(--soft);border-radius:9px;padding:9px 12px;font-size:12.5px;color:#5d554f;margin:0 0 12px}
+label[hidden]{display:none!important}
 .hint{font-size:11.5px;color:var(--mute)}
 #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#231e1b;color:#fff;padding:10px 16px;border-radius:10px;font-size:13px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:80;max-width:90vw}
 #toast.show{opacity:1}#toast.err{background:var(--bad)}
@@ -565,7 +566,7 @@ function fieldHtml(f) {
   else if (f.type === 'checks') ctl = `<div class="checks">${f.options.map(o => `<label><input type="checkbox" name="${f.name}" value="${esc(o[0])}" ${(v || []).includes(o[0]) ? 'checked' : ''}>${esc(o[1])}</label>`).join('')}</div>`;
   else if (f.type === 'checkbox') ctl = `<div class="checks"><label><input type="checkbox" name="${f.name}" ${v ? 'checked' : ''}>${esc(f.text || 'Yes')}</label></div>`;
   else ctl = `<input name="${f.name}" type="${f.type || 'text'}" value="${esc(v)}" ${f.required ? 'required' : ''} ${f.type === 'number' ? 'step="any" min="0"' : ''} placeholder="${esc(f.placeholder || '')}">`;
-  return `<label class="${cls}">${esc(f.label)}${ctl}${f.hint ? `<span class="hint">${esc(f.hint)}</span>` : ''}</label>`;
+  return `<label class="${cls}" ${f.hidden ? 'hidden' : ''}>${esc(f.label)}${ctl}${f.hint ? `<span class="hint">${esc(f.hint)}</span>` : ''}</label>`;
 }
 function formModal({ title, fields, submit, submitLabel = 'Save', danger, note }) {
   $('#modal-root').innerHTML = `<div class="modal-bg"><form class="modal" id="mform"><header><h3>${esc(title)}</h3><button type="button" class="x" data-act="modal-close">×</button></header>
@@ -597,7 +598,8 @@ function collectionForm(c) {
 function styleForm(st, colId) {
   const opt = S.stages.filter(s => s.optional), og = [...new Set(opt.map(s => s.grp))];
   const base = [
-    { name: 'collection_id', label: 'Collection', type: 'select', value: st?.collection_id || colId || S.collections[0]?.id, options: S.collections.map(c => [c.id, c.name]) },
+    { name: 'collection_id', label: 'Collection', type: 'select', value: st?.collection_id || colId || S.collections[0]?.id || '__new', options: [...S.collections.map(c => [c.id, c.name]), ['__new', '+ Add a new collection…']] },
+    { name: 'new_collection', label: 'New collection name', placeholder: 'e.g. Summer 27', full: true, hidden: !!(st?.collection_id || colId || S.collections.length) },
     { name: 'kind', label: 'Type', type: 'select', value: st?.kind || 'new', options: [['new', 'New style'], ['replenish', 'Replenish']] },
     { name: 'style_code', label: 'Style code', value: st?.style_code, required: true }, { name: 'style_name', label: 'Style name', value: st?.style_name },
     st ? { name: 'color', label: 'Colour', value: st.color } : { name: 'colors', label: 'Colours', placeholder: 'Navy, Yellow', hint: 'Separate with commas. One tracking row is created per colour.' },
@@ -615,6 +617,13 @@ function styleForm(st, colId) {
   formModal({ title: st ? `Edit ${st.style_code}` : 'New style', fields: base, submitLabel: st ? 'Save' : 'Create style',
     danger: st && can.manager() ? { label: 'Delete style', run: async () => { if (!confirm(`Delete ${st.style_code} ${st.color || ''} and all its tracking data?`)) return false; await q(sb.from('styles').delete().eq('id', st.id)); S.styles = S.styles.filter(x => x.id !== st.id); S.steps = S.steps.filter(x => x.style_id !== st.id); S.jobs = S.jobs.filter(x => x.style_id !== st.id); reindex(); location.hash = '#/c/' + st.collection_id; } } : null,
     submit: async v => {
+      const newName = v.new_collection; delete v.new_collection;
+      if (v.collection_id === '__new') {
+        if (!newName) throw new Error('Type the new collection name.');
+        let c = S.collections.find(x => x.name.trim().toLowerCase() === newName.toLowerCase());
+        if (!c) { c = (await q(sb.from('collections').insert({ name: newName, status: 'active', created_by: S.me.id }).select()))[0]; S.collections.push(c); reindex(); }
+        v.collection_id = c.id;
+      }
       v.collection_id = +v.collection_id;
       if (st) { const d = (await q(sb.from('styles').update(v).eq('id', st.id).select()))[0]; if (!d) throw new Error('You do not have access to edit styles.'); Object.assign(st, d); IX.info.clear(); render(); return; }
       const colors = (v.colors || '').split(',').map(s => s.trim()).filter(Boolean); if (!colors.length) colors.push(null);
@@ -780,7 +789,7 @@ const ACT = {
   'modal-danger': async () => { try { const r = await MODAL.danger.run(); if (r !== false) { closeModal(); render(); } } catch (e) { toast(e.message, true); } },
   'new-collection': () => collectionForm(null), 'edit-collection': el => collectionForm(IX.col.get(+el.dataset.id)),
   'plan-collection': el => planCollectionForm(IX.col.get(+el.dataset.id)),
-  'new-style': el => { if (!S.collections.length) return toast('Create a collection first', true); styleForm(null, el.dataset.col ? +el.dataset.col : null); },
+  'new-style': el => { styleForm(null, el.dataset.col ? +el.dataset.col : null); },
   'edit-style': el => styleForm(IX.style.get(+el.dataset.id)),
   'plan-style': async el => { const st = IX.style.get(+el.dataset.id), mode = $('#pmode').value, date = $('#pdate').value; if (!date) return toast(mode === 'forward' ? 'Pick a start date' : 'Pick a launch date', true); el.disabled = true; try { await applyPlan([st], mode, date); toast(st.start_date && st.start_date < todayISO() && mode === 'backward' ? `Plan set. To hit this launch, work needed to start by ${fmt(st.start_date)}, so earlier steps show as late.` : 'Plan updated'); } catch (e) { toast(e.message, true); } render(); },
   'step-done': el => patchStep(+el.dataset.id, { status: 'complete', actual_date: todayISO() }),
@@ -810,6 +819,7 @@ document.addEventListener('submit', async e => {
 document.addEventListener('change', e => {
   const el = e.target;
   if (el.id === 'imgfile' && el.files[0]) return uploadImage(el.files[0], route().id);
+  if (el.name === 'collection_id' && el.closest('#mform')) { const nc = $('#mform [name=new_collection]'); if (nc) { nc.closest('label').hidden = el.value !== '__new'; if (el.value === '__new') nc.focus(); } return; }
   if (el.id === 'pmode') { $('#pdlabel').textContent = el.value === 'forward' ? 'Start date' : 'Launch date'; return; }
   if (el.dataset.chg) return onChange(el);
   if (el.dataset.f && el.tagName === 'SELECT') { UI.F[el.dataset.f] = el.value; const tb = $('#trk'); tb.innerHTML = styleRows(filterStyles(+tb.dataset.col || null)); return; }
