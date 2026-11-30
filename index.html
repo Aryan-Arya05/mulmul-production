@@ -117,8 +117,10 @@ pre.digest{white-space:pre-wrap;font:inherit;font-size:13px;background:var(--sof
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 "use strict";
-const SB_URL = 'https://evslwykelriausiipflf.supabase.co';
-const SB_KEY = 'sb_publishable_8HDbubO-ulJ80yTzvg3FBg_or1J9hK6';
+// Data and sign-in live in the Mulmul Threads Supabase project: one account for Threads and every dashboard.
+const SB_URL = 'https://zcnthnhdwdtxalijrcik.supabase.co';
+const SB_KEY = 'sb_publishable_FWivcWTl1QYFEXl5A6akMA_V2hbQcSD';
+const THREADS_URL = 'https://threads.mulmul.co/';
 const sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { flowType: 'pkce', persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
 
 /* ---------- helpers ---------- */
@@ -136,7 +138,7 @@ const nf = n => (+n || 0).toLocaleString('en-IN');
 const maxISO = a => a.reduce((x, y) => (x > y ? x : y));
 function toast(msg, err) { const t = $('#toast'); t.textContent = msg; t.className = 'show' + (err ? ' err' : ''); clearTimeout(toast.t); toast.t = setTimeout(() => t.className = '', err ? 5000 : 2200); }
 async function q(p) { const { data, error } = await p; if (error) throw new Error(error.message); return data; }
-async function fetchAll(table, order = 'id') { let out = [], from = 0; for (;;) { const d = await q(sb.from(table).select('*').order(order).range(from, from + 999)); out = out.concat(d); if (d.length < 1000) break; from += 1000; } return out; }
+async function fetchAll(table, order = 'id') { let out = [], from = 0; for (;;) { const d = await q(sb.from('prod_' + table).select('*').order(order).range(from, from + 999)); out = out.concat(d); if (d.length < 1000) break; from += 1000; } return out; }
 const ICON = {
   home: '<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/>', work: '<path d="M9 11l3 3 8-8"/><path d="M20 12v7a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h10"/>',
   track: '<path d="M4 6h16M4 12h16M4 18h10"/>', coll: '<rect x="3" y="4" width="7" height="7" rx="1.5"/><rect x="14" y="4" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
@@ -147,7 +149,7 @@ const ICON = {
 const ico = k => `<svg viewBox="0 0 24 24">${ICON[k]}</svg>`;
 
 /* ---------- state ---------- */
-const S = { session: null, me: null, stages: [], settings: {}, collections: [], styles: [], steps: [], vendors: [], profiles: [], jobs: [], invites: [], loadedAt: 0 };
+const S = { session: null, me: null, stages: [], settings: {}, collections: [], styles: [], steps: [], vendors: [], profiles: [], jobs: [], loadedAt: 0 };
 const IX = {};
 const UI = { tab: 'steps', F: { q: '', col: '', health: '', grp: '', kind: '' }, work: { grp: '', mode: 'ready' }, jobs: 'open', authMode: 'in', detail: {}, sel: { style: new Set(), col: new Set() }, audit: { user: '', table: '', action: '', q: '', from: '', to: '', rows: [], more: false, loaded: false, loading: false } };
 function reindex() {
@@ -251,16 +253,15 @@ function sizeList(range) {
 /* ---------- data ---------- */
 async function loadAll() {
   const [stages, settings, collections, styles, steps, vendors, profiles, jobs] = await Promise.all([
-    fetchAll('stages', 'seq'), q(sb.from('settings').select('*')), fetchAll('collections'), fetchAll('styles'), fetchAll('style_steps'),
-    fetchAll('vendors', 'name'), q(sb.from('profiles').select('*').order('created_at')), fetchAll('job_works')]);
+    fetchAll('stages', 'seq'), q(sb.from('prod_settings').select('*')), fetchAll('collections'), fetchAll('styles'), fetchAll('style_steps'),
+    fetchAll('vendors', 'name'), q(sb.rpc('prod_people')), fetchAll('job_works')]);
   Object.assign(S, { stages: stages.filter(s => s.active), collections, styles, steps, vendors, profiles, jobs, loadedAt: Date.now() });
   S.settings = Object.fromEntries(settings.map(r => [r.key, r.value]));
-  S.me = profiles.find(p => p.id === S.session.user.id) || S.me;
-  if (can.admin()) S.invites = await q(sb.from('invites').select('*').order('created_at'));
+  S.me = (await q(sb.rpc('prod_me'))) || S.me;
   reindex();
 }
 async function refresh(silent) { try { await loadAll(); UI.detail = {}; render(); if (!silent) toast('Updated'); } catch (e) { toast(e.message, true); } }
-function logAct(style_id, action, detail) { sb.from('activity').insert({ style_id, user_id: S.me.id, action, detail }).then(() => {}); }
+function logAct(style_id, action, detail) { sb.from('prod_activity').insert({ style_id, user_id: S.me.id, action, detail }).then(() => {}); }
 
 /* ---------- auth ---------- */
 let bootUser = null;
@@ -271,23 +272,30 @@ async function boot(session) {
   if (bootUser === session.user.id && S.loadedAt) return;
   bootUser = session.user.id;
   try {
-    let me = null;
-    for (let i = 0; i < 4 && !me; i++) { me = (await q(sb.from('profiles').select('*').eq('id', session.user.id)))[0]; if (!me) await new Promise(r => setTimeout(r, 600)); }
+    const me = await q(sb.rpc('prod_me'));
     S.me = me;
-    if (!me || !me.active) return renderPending();
+    if (!me) return renderPending();
     await loadAll(); render();
-    try { if (sessionStorage.getItem('mp_signin') !== me.id) { sessionStorage.setItem('mp_signin', me.id); sb.from('audit_log').insert({ action: 'sign_in', user_id: me.id, user_email: me.email, label: me.full_name || me.email }).then(() => {}); } } catch (_) {}
+    try { if (sessionStorage.getItem('mp_signin') !== me.id) { sessionStorage.setItem('mp_signin', me.id); sb.from('prod_audit_log').insert({ action: 'sign_in', user_id: me.id, user_email: me.email, label: me.full_name || me.email }).then(() => {}); } } catch (_) {}
   } catch (e) { bootUser = null; $('#app').innerHTML = `<div class="auth"><div class="box"><h1>Could not load</h1><p>${esc(e.message)}</p><button class="btn primary" data-act="reload">Try again</button></div></div>`; }
 }
 function renderAuth() {
-  $('#app').innerHTML = `<div class="auth"><div class="box"><h1>Mulmul Production</h1><p>Factory planning and tracking. Sign in with your Google account, work or personal.</p>
+  $('#app').innerHTML = `<div class="auth"><div class="box"><h1>Mulmul Production</h1><p>Factory planning and tracking. Sign in with your Mulmul Threads account.</p>
   <button class="btn primary" style="width:100%;justify-content:center;padding:11px" data-act="google">Continue with Google</button>
-  <p class="small" style="margin:14px 0 0">Access is given by your admin. If this is your first time, sign in once and ask the admin to approve your email.</p></div></div>`;
+  <div class="or">or use your Threads email and password</div>
+  <form id="authform"><input name="email" type="email" placeholder="Email" autocomplete="email" required><input name="password" type="password" placeholder="Password" autocomplete="current-password" required><button class="btn">Sign in</button></form>
+  <p class="small" style="margin:14px 0 0">Forgot your password or not on Threads yet? Go to <a href="${THREADS_URL}" style="color:var(--accent)">Mulmul Threads</a>. Access to this dashboard is given by an admin in Threads.</p></div></div>`;
 }
 function renderPending() {
-  $('#app').innerHTML = `<div class="auth"><div class="box"><h1>Waiting for approval</h1><p>You are signed in as <b>${esc(S.session.user.email)}</b>, but an admin has not given this account access yet. Ask your admin to approve you in Settings → People &amp; access.</p>
-  <div style="display:flex;gap:8px"><button class="btn primary" data-act="reload">Check again</button><button class="btn" data-act="signout">Sign out</button></div></div></div>`;
+  $('#app').innerHTML = `<div class="auth"><div class="box"><h1>No access yet</h1><p>You are signed in as <b>${esc(S.session.user.email)}</b>, but Production has not been shared with you. Ask an admin to tick Production for you in Mulmul Threads, under Admin → People &amp; access.</p>
+  <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn primary" data-act="reload">Check again</button><a class="btn" href="${THREADS_URL}">Open Threads</a><button class="btn" data-act="signout">Sign out</button></div></div></div>`;
 }
+async function authSubmit(form) {
+  const f = new FormData(form);
+  const { error } = await sb.auth.signInWithPassword({ email: (f.get('email') || '').trim().toLowerCase(), password: f.get('password') });
+  if (error) toast(error.message === 'Invalid login credentials' ? 'Wrong email or password. Use the same ones as Threads.' : error.message, true);
+}
+
 /* ---------- shell + router ---------- */
 const route = () => { const h = location.hash.replace(/^#\/?/, ''); const p = h.split('/'); return { name: p[0] || 'home', id: p[1] ? +p[1] : null }; };
 function lateCount() { let n = 0; for (const st of S.styles) if (live(st)) n += info(st).late.length; return n; }
@@ -309,7 +317,7 @@ function render() {
   $('#app').innerHTML = `<div class="shell"><aside class="side"><div class="brand">Mulmul Production<small>Factory planning &amp; tracking</small></div>
     <nav class="nav">${items.map(i => `<a href="#/${i[1]}" class="${on(i[0])}">${ico(i[3])}${i[2]}${i[0] === 'delays' && lc ? `<span class="cnt">${lc}</span>` : ''}</a>`).join('')}</nav>
     <div class="me"><b>${esc(S.me.full_name || S.me.email)}</b><span>${esc(S.me.role)}${S.me.edit_groups.length ? ' · ' + esc(S.me.edit_groups.join(', ')) : ''}</span><br>
-    <button class="btn sm" data-act="refresh">Refresh</button> <button class="btn sm ghost" data-act="signout">Sign out</button></div></aside>
+    <button class="btn sm" data-act="refresh">Refresh</button> <button class="btn sm ghost" data-act="signout">Sign out</button><br><a href="${THREADS_URL}" class="small" style="color:var(--accent);display:inline-block;margin-top:10px">← Back to Threads</a></div></aside>
     <main class="main"><div class="mtop"><span>Mulmul Production</span><span class="sp"></span><button class="btn sm" data-act="refresh">Refresh</button><button class="btn sm ghost" data-act="signout">Sign out</button></div>${body}</main></div>
     <nav class="bot">${items.filter(i => i[0] !== 'audit' && i[0] !== 'vendors').slice(0, 6).map(i => `<a href="#/${i[1]}" class="${on(i[0])}">${ico(i[3])}${i[2]}</a>`).join('')}${!can.admin() && can.page('vendors') ? `<a href="#/vendors" class="${on('vendors')}">${ico('vend')}Vendors</a>` : ''}</nav>`;
   document.querySelectorAll('.tw').forEach((n, k) => { if (sc[k]) n.scrollLeft = sc[k]; });
@@ -362,7 +370,7 @@ async function deleteSelected(kind) {
   if (!confirm(msg + '\n\nThis cannot be undone.')) return;
   try {
     const gone = [];
-    for (let i = 0; i < ids.length; i += 100) (await q(sb.from(kind === 'style' ? 'styles' : 'collections').delete().in('id', ids.slice(i, i + 100)).select('id'))).forEach(r => gone.push(r.id));
+    for (let i = 0; i < ids.length; i += 100) (await q(sb.from(kind === 'style' ? 'prod_styles' : 'prod_collections').delete().in('id', ids.slice(i, i + 100)).select('id'))).forEach(r => gone.push(r.id));
     const g = new Set(gone);
     if (kind === 'style') S.styles = S.styles.filter(x => !g.has(x.id));
     else { S.collections = S.collections.filter(x => !g.has(x.id)); S.styles = S.styles.filter(x => !g.has(x.collection_id)); }
@@ -517,12 +525,12 @@ async function loadDetail(id, force) {
   if (UI.detail.id === id && !force) return;
   UI.detail = { id, bom: UI.detail.id === id ? UI.detail.bom : [], sizes: UI.detail.id === id ? UI.detail.sizes : [], act: UI.detail.id === id ? UI.detail.act : [] };
   try {
-    const [bom, sizes, act] = await Promise.all([q(sb.from('bom_items').select('*').eq('style_id', id).order('id')), q(sb.from('style_sizes').select('*').eq('style_id', id).order('seq')), q(sb.from('activity').select('*').eq('style_id', id).order('at', { ascending: false }).limit(60))]);
+    const [bom, sizes, act] = await Promise.all([q(sb.from('prod_bom_items').select('*').eq('style_id', id).order('id')), q(sb.from('prod_style_sizes').select('*').eq('style_id', id).order('seq')), q(sb.from('prod_activity').select('*').eq('style_id', id).order('at', { ascending: false }).limit(60))]);
     UI.detail = { id, bom, sizes, act };
     if (route().name === 's' && route().id === id) render();
   } catch (e) { toast(e.message, true); }
 }
-function imgUrl(p) { return p ? sb.storage.from('style-images').getPublicUrl(p).data.publicUrl : ''; }
+function imgUrl(p) { return p ? sb.storage.from('prod-style-images').getPublicUrl(p).data.publicUrl : ''; }
 function vStyle(id) {
   const st = IX.style.get(id); if (!st) return '<div class="empty">Style not found.</div>';
   const i = info(st), c = IX.col.get(st.collection_id), D = UI.detail.id === id ? UI.detail : { bom: [], sizes: [], act: [] }, P = can.plan();
@@ -579,15 +587,14 @@ function vStyle(id) {
 /* ---------- settings ---------- */
 function vSettings() {
   if (!can.admin()) return '<div class="empty">Admins only.</div>';
-  const pend = S.profiles.filter(p => !p.active);
-  const acc = p => p.role === 'admin' ? 'Everything, plus users and settings' : p.role === 'manager' ? 'Edit everything' : p.role === 'viewer' ? 'View only' : [p.edit_groups.length ? 'Steps: ' + p.edit_groups.join(', ') : null, p.can_plan ? 'Planning' : null, p.can_bom ? 'BOM' : null, p.can_vendors ? 'Vendors' : null, p.can_delete ? 'Delete' : null].filter(Boolean).join(' · ') || 'View only';
-  const pg = p => p.role === 'admin' ? 'All' : !p.pages ? 'All' : p.pages.length ? p.pages.map(k => (PAGES.find(x => x[0] === k) || [k, k])[1]).join(', ') : 'None';
+  const acc = p => p.role === 'admin' ? 'Everything, plus settings and audit log' : p.role === 'manager' ? 'Edit everything' : p.role === 'viewer' ? 'View only' : [p.edit_groups.length ? 'Steps: ' + p.edit_groups.join(', ') : null, p.can_plan ? 'Planning' : null, p.can_bom ? 'BOM' : null, p.can_vendors ? 'Vendors' : null].filter(Boolean).join(' · ') || 'View only';
+  const extra = p => p.role !== 'admin' && p.role !== 'viewer' && p.can_delete ? ' · Delete' : '';
+  const pg = p => p.role === 'admin' || !p.pages ? 'All' : p.pages.length ? p.pages.map(k => (PAGES.find(x => x[0] === k) || [k, k])[1]).join(', ') : 'None';
   return `<div class="top"><div><h1>Settings</h1><div class="sub">People, access and standard days per step.</div></div></div>
-  <div class="card" style="padding:0;margin-bottom:14px"><div class="hd" style="padding:16px 16px 0"><h2>People &amp; access</h2><span class="sp"></span><button class="btn primary" data-act="invite">+ Add person</button></div>
-  ${pend.length ? `<p class="note" style="margin:0 16px 10px">${pend.length} account${pend.length === 1 ? ' is' : 's are'} waiting for approval. Click Edit to give access.</p>` : ''}
-  <div style="overflow:auto"><table><thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Can do</th><th>Pages</th><th>Status</th><th></th></tr></thead><tbody>
-  ${S.profiles.map(p => `<tr><td class="b">${esc(p.full_name || '—')}</td><td class="small">${esc(p.email)}</td><td>${esc(p.role)}</td><td class="small">${esc(acc(p))}</td><td class="small">${esc(pg(p))}</td><td>${p.active ? '<span class="chip ok">Active</span>' : '<span class="chip warn">Waiting</span>'}</td><td class="num"><button class="btn sm" data-act="edit-user" data-id="${p.id}">Edit</button></td></tr>`).join('')}
-  ${S.invites.map(v => `<tr><td class="b">${esc(v.full_name || '—')}</td><td class="small">${esc(v.email)}</td><td>${esc(v.role)}</td><td class="small">${esc(acc(v))}</td><td class="small">${esc(pg(v))}</td><td><span class="chip info">Added, not signed up yet</span></td><td class="num"><button class="btn sm danger-ghost" data-act="del-invite" data-email="${esc(v.email)}">Remove</button></td></tr>`).join('')}</tbody></table></div></div>
+  <div class="card" style="padding:0;margin-bottom:14px"><div class="hd" style="padding:16px 16px 0"><h2>People &amp; access</h2><span class="sp"></span><a class="btn" href="${THREADS_URL}" target="_blank" rel="noopener">Add or remove people in Threads</a></div>
+  <p class="small mute" style="margin:0 16px 10px">Who can open Production is decided in Mulmul Threads (Admin → People &amp; access → tick Production). Everyone ticked there appears here as view-only until you set what they can do. Threads founders and admins are always admins here.</p>
+  <div style="overflow:auto"><table><thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Can do</th><th>Pages</th><th></th></tr></thead><tbody>
+  ${S.profiles.map(p => `<tr><td class="b">${esc(p.full_name || '—')}</td><td class="small">${esc(p.email)}</td><td>${esc(p.role)}${p.threads_admin ? ' <span class="chip">Threads admin</span>' : ''}</td><td class="small">${esc(acc(p) + extra(p))}</td><td class="small">${esc(pg(p))}</td><td class="num">${p.threads_admin ? '' : `<button class="btn sm" data-act="edit-user" data-id="${p.id}">Edit</button>`}</td></tr>`).join('') || '<tr><td colspan="6" class="empty">Nobody has been given Production in Threads yet.</td></tr>'}</tbody></table></div></div>
   <div class="card" style="padding:0;margin-bottom:14px"><div class="hd" style="padding:16px 16px 0"><h2>Standard days per step</h2><span class="sp"></span><button class="btn primary" data-act="add-stage">+ Add step</button></div>
   <p class="small mute" style="margin:0 16px 10px">The standard time (TAT) each step takes. New styles pick up these days and their plan dates are worked out from them. Changing a number here does not change styles already created; edit those on the style page.</p>
   <div style="overflow:auto"><table><thead><tr><th>Step</th><th>Stage group</th><th>Starts after</th><th>Owner</th><th class="num">Standard days</th><th>Can be skipped</th><th></th></tr></thead><tbody>
@@ -598,8 +605,8 @@ function vSettings() {
 }
 
 /* ---------- audit log ---------- */
-const TBL = { styles: 'Style', collections: 'Collection', style_steps: 'Step', style_sizes: 'Size quantity', bom_items: 'BOM item', job_works: 'Job-work', vendors: 'Vendor', stages: 'Standard days', settings: 'Setting', profiles: 'User access', invites: 'User added' };
-const FLD = { status: 'Status', actual_date: 'Actual date', plan_date: 'Plan date', remark: 'Remark', applicable: 'Needed', days: 'Days', default_days: 'Standard days', edit_groups: 'Step access', can_plan: 'Planning', can_bom: 'BOM', can_vendors: 'Vendors', can_delete: 'Delete', pages: 'Pages', active: 'Active', role: 'Role', after_keys: 'Starts after', owner_name: 'Owner', grp: 'Stage group', seq: 'Order' };
+const TBL = { styles: 'Style', collections: 'Collection', style_steps: 'Step', style_sizes: 'Size quantity', bom_items: 'BOM item', job_works: 'Job-work', vendors: 'Vendor', stages: 'Standard days', settings: 'Setting', access: 'User access' };
+const FLD = { status: 'Status', actual_date: 'Actual date', plan_date: 'Plan date', remark: 'Remark', applicable: 'Needed', days: 'Days', default_days: 'Standard days', edit_groups: 'Step access', can_plan: 'Planning', can_bom: 'BOM', can_vendors: 'Vendors', can_delete: 'Delete', pages: 'Pages', active: 'Active', role: 'Role', user_id: 'User', after_keys: 'Starts after', owner_name: 'Owner', grp: 'Stage group', seq: 'Order' };
 const fld = k => FLD[k] || (k[0].toUpperCase() + k.slice(1)).replace(/_/g, ' ');
 function aval(v) {
   if (v === null || v === undefined || v === '') return 'empty';
@@ -619,7 +626,7 @@ function auditWhat(r) {
 async function loadAudit(reset) {
   const A = UI.audit; A.loading = true;
   try {
-    let qy = sb.from('audit_log').select('*').order('id', { ascending: false }).limit(300);
+    let qy = sb.from('prod_audit_log').select('*').order('id', { ascending: false }).limit(300);
     if (A.user) qy = qy.eq('user_email', A.user); if (A.table) qy = qy.eq('table_name', A.table); if (A.action) qy = qy.eq('action', A.action);
     if (A.q) qy = qy.ilike('label', `%${A.q.replace(/[%_]/g, '')}%`);
     if (A.from) qy = qy.gte('at', new Date(A.from + 'T00:00:00').toISOString()); if (A.to) qy = qy.lte('at', new Date(A.to + 'T23:59:59').toISOString());
@@ -689,7 +696,7 @@ function collectionForm(c) {
     { name: 'status', label: 'Status', type: 'select', value: c?.status || 'active', options: [['planning', 'Planning'], ['active', 'Active'], ['completed', 'Completed'], ['archived', 'Archived']] },
     { name: 'notes', label: 'Notes', type: 'textarea', value: c?.notes }],
     danger: c && can.del('collection') ? { label: 'Delete collection', run: async () => { UI.sel.col = new Set([c.id]); closeModal(); location.hash = '#/collections'; await deleteSelected('col'); UI.sel.col.clear(); return false; } } : null,
-    submit: async v => { if (c) { const d = (await q(sb.from('collections').update(v).eq('id', c.id).select()))[0]; if (!d) throw new Error('You do not have access to edit collections.'); Object.assign(c, d); } else { const d = (await q(sb.from('collections').insert({ ...v, created_by: S.me.id }).select()))[0]; S.collections.push(d); reindex(); location.hash = '#/c/' + d.id; } render(); } });
+    submit: async v => { if (c) { const d = (await q(sb.from('prod_collections').update(v).eq('id', c.id).select()))[0]; if (!d) throw new Error('You do not have access to edit collections.'); Object.assign(c, d); } else { const d = (await q(sb.from('prod_collections').insert({ ...v, created_by: S.me.id }).select()))[0]; S.collections.push(d); reindex(); location.hash = '#/c/' + d.id; } render(); } });
 }
 function styleForm(st, colId) {
   const opt = S.stages.filter(s => s.optional), og = [...new Set(opt.map(s => s.grp))];
@@ -711,25 +718,25 @@ function styleForm(st, colId) {
     { name: 'processes', label: 'Processes this style needs', type: 'checks', value: og, options: og.map(g => [g, g]) });
   base.push({ name: 'notes', label: 'Notes', type: 'textarea', value: st?.notes });
   formModal({ title: st ? `Edit ${st.style_code}` : 'New style', fields: base, submitLabel: st ? 'Save' : 'Create style',
-    danger: st && can.del('style') ? { label: 'Delete style', run: async () => { if (!confirm(`Delete ${st.style_code} ${st.color || ''} and all its tracking data?`)) return false; await q(sb.from('styles').delete().eq('id', st.id)); S.styles = S.styles.filter(x => x.id !== st.id); S.steps = S.steps.filter(x => x.style_id !== st.id); S.jobs = S.jobs.filter(x => x.style_id !== st.id); reindex(); location.hash = '#/c/' + st.collection_id; } } : null,
+    danger: st && can.del('style') ? { label: 'Delete style', run: async () => { if (!confirm(`Delete ${st.style_code} ${st.color || ''} and all its tracking data?`)) return false; await q(sb.from('prod_styles').delete().eq('id', st.id)); S.styles = S.styles.filter(x => x.id !== st.id); S.steps = S.steps.filter(x => x.style_id !== st.id); S.jobs = S.jobs.filter(x => x.style_id !== st.id); reindex(); location.hash = '#/c/' + st.collection_id; } } : null,
     submit: async v => {
       const newName = v.new_collection; delete v.new_collection;
       if (v.collection_id === '__new') {
         if (!newName) throw new Error('Type the new collection name.');
         let c = S.collections.find(x => x.name.trim().toLowerCase() === newName.toLowerCase());
-        if (!c) { c = (await q(sb.from('collections').insert({ name: newName, status: 'active', created_by: S.me.id }).select()))[0]; S.collections.push(c); reindex(); }
+        if (!c) { c = (await q(sb.from('prod_collections').insert({ name: newName, status: 'active', created_by: S.me.id }).select()))[0]; S.collections.push(c); reindex(); }
         v.collection_id = c.id;
       }
       v.collection_id = +v.collection_id;
-      if (st) { const d = (await q(sb.from('styles').update(v).eq('id', st.id).select()))[0]; if (!d) throw new Error('You do not have access to edit styles.'); Object.assign(st, d); IX.info.clear(); render(); return; }
+      if (st) { const d = (await q(sb.from('prod_styles').update(v).eq('id', st.id).select()))[0]; if (!d) throw new Error('You do not have access to edit styles.'); Object.assign(st, d); IX.info.clear(); render(); return; }
       const colors = (v.colors || '').split(',').map(s => s.trim()).filter(Boolean); if (!colors.length) colors.push(null);
       const { colors: _c, plan_mode, plan_date, processes, ...rest } = v; let firstId = null;
       for (const color of colors) {
         const rows = S.stages.map(s => ({ key: s.key, days: s.default_days, applicable: !s.optional || processes.includes(s.grp), after: s.after_keys, id: s.id }));
         const plan = plan_date ? computePlan(rows, plan_mode, plan_date) : null;
         const ins = { ...rest, color, created_by: S.me.id, plan_mode: plan_date ? plan_mode : null, launch_date: plan_date && plan_mode === 'backward' ? plan_date : (IX.col.get(v.collection_id)?.launch_date || null), start_date: plan ? plan.start : null };
-        const ns = (await q(sb.from('styles').insert(ins).select()))[0];
-        const steps = await q(sb.from('style_steps').insert(rows.map(r => ({ style_id: ns.id, stage_id: r.id, applicable: r.applicable, days: r.days, plan_date: plan ? plan.dates[r.key] : null }))).select());
+        const ns = (await q(sb.from('prod_styles').insert(ins).select()))[0];
+        const steps = await q(sb.from('prod_style_steps').insert(rows.map(r => ({ style_id: ns.id, stage_id: r.id, applicable: r.applicable, days: r.days, plan_date: plan ? plan.dates[r.key] : null }))).select());
         S.styles.push(ns); S.steps.push(...steps); firstId = firstId || ns.id; logAct(ns.id, 'created', 'Style created' + (plan ? ` with ${plan_mode} plan, ready by ${fmt(plan.end)}` : ''));
       }
       reindex(); UI.tab = 'steps'; location.hash = '#/s/' + firstId; render(); const ns0 = IX.style.get(firstId); toast(ns0.start_date && ns0.start_date < todayISO() && plan_mode === 'backward' ? `Created. To hit this launch, work needed to start by ${fmt(ns0.start_date)}, so earlier steps show as late.` : colors.length > 1 ? `${colors.length} colours created` : 'Style created');
@@ -745,10 +752,10 @@ async function applyPlan(styles, mode, date) {
   }
   for (let i = 0; i < rows.length; i += 500) {
     const part = rows.slice(i, i + 500);
-    await q(sb.from('style_steps').upsert(part.map(({ _x, ...r }) => r), { onConflict: 'style_id,stage_id' }));
+    await q(sb.from('prod_style_steps').upsert(part.map(({ _x, ...r }) => r), { onConflict: 'style_id,stage_id' }));
     part.forEach(r => r._x.plan_date = r.plan_date);
   }
-  for (const u of upd) { const d = (await q(sb.from('styles').update(u.patch).eq('id', u.st.id).select()))[0]; if (d) Object.assign(u.st, d); logAct(u.st.id, 'plan', `Plan ${mode === 'backward' ? 'worked back from launch ' : 'set forward from '}${fmt(date)}; ready by ${fmt(u.end)}`); }
+  for (const u of upd) { const d = (await q(sb.from('prod_styles').update(u.patch).eq('id', u.st.id).select()))[0]; if (d) Object.assign(u.st, d); logAct(u.st.id, 'plan', `Plan ${mode === 'backward' ? 'worked back from launch ' : 'set forward from '}${fmt(date)}; ready by ${fmt(u.end)}`); }
   IX.info.clear();
 }
 function planCollectionForm(c) {
@@ -769,10 +776,10 @@ function bomForm(styleId, b) {
     { name: 'ordered_on', label: 'Ordered on', type: 'date', value: b?.ordered_on }, { name: 'received_qty', label: 'Received qty', type: 'number', value: b?.received_qty },
     { name: 'received_on', label: 'Received on', type: 'date', value: b?.received_on }, { name: 'issued_qty', label: 'Issued to floor', type: 'number', value: b?.issued_qty },
     { name: 'remark', label: 'Remark', type: 'textarea', value: b?.remark }],
-    danger: b ? { label: 'Delete item', run: async () => { await q(sb.from('bom_items').delete().eq('id', b.id)); UI.detail.bom = UI.detail.bom.filter(x => x.id !== b.id); } } : null,
+    danger: b ? { label: 'Delete item', run: async () => { await q(sb.from('prod_bom_items').delete().eq('id', b.id)); UI.detail.bom = UI.detail.bom.filter(x => x.id !== b.id); } } : null,
     submit: async v => { v.vendor_id = v.vendor_id ? +v.vendor_id : null; if (!v.required_qty) v.required_qty = Math.ceil(v.per_pc * qty * 100) / 100;
-      if (b) { const d = (await q(sb.from('bom_items').update(v).eq('id', b.id).select()))[0]; if (!d) throw new Error('You do not have BOM access.'); Object.assign(b, d); }
-      else { const d = (await q(sb.from('bom_items').insert({ ...v, style_id: styleId }).select()))[0]; UI.detail.bom.push(d); logAct(styleId, 'bom', `BOM item added: ${v.item}`); } render(); } });
+      if (b) { const d = (await q(sb.from('prod_bom_items').update(v).eq('id', b.id).select()))[0]; if (!d) throw new Error('You do not have BOM access.'); Object.assign(b, d); }
+      else { const d = (await q(sb.from('prod_bom_items').insert({ ...v, style_id: styleId }).select()))[0]; UI.detail.bom.push(d); logAct(styleId, 'bom', `BOM item added: ${v.item}`); } render(); } });
 }
 function jobForm(styleId, j) {
   formModal({ title: j ? 'Update challan' : 'New job-work challan', fields: [
@@ -782,17 +789,17 @@ function jobForm(styleId, j) {
     { name: 'sent_on', label: 'Sent on', type: 'date', value: j?.sent_on || todayISO() }, { name: 'due_on', label: 'Due back on', type: 'date', value: j?.due_on },
     { name: 'received_qty', label: 'Received qty (total so far)', type: 'number', value: j?.received_qty }, { name: 'received_on', label: 'Last received on', type: 'date', value: j?.received_on },
     { name: 'rejected_qty', label: 'Rejected / short qty', type: 'number', value: j?.rejected_qty }, { name: 'remark', label: 'Remark', type: 'textarea', value: j?.remark }],
-    danger: j && can.vendors() ? { label: 'Delete challan', run: async () => { await q(sb.from('job_works').delete().eq('id', j.id)); S.jobs = S.jobs.filter(x => x.id !== j.id); } } : null,
+    danger: j && can.vendors() ? { label: 'Delete challan', run: async () => { await q(sb.from('prod_job_works').delete().eq('id', j.id)); S.jobs = S.jobs.filter(x => x.id !== j.id); } } : null,
     submit: async v => { v.vendor_id = v.vendor_id ? +v.vendor_id : null;
-      if (j) { const d = (await q(sb.from('job_works').update(v).eq('id', j.id).select()))[0]; if (!d) throw new Error('You do not have access to update job-work.'); Object.assign(j, d); logAct(j.style_id, 'job', `${v.process} challan updated: received ${v.received_qty} of ${v.sent_qty}`); }
-      else { const d = (await q(sb.from('job_works').insert({ ...v, style_id: styleId, created_by: S.me.id }).select()))[0]; S.jobs.push(d); logAct(styleId, 'job', `${v.process} challan created: ${v.sent_qty} ${v.uom} sent`); } render(); } });
+      if (j) { const d = (await q(sb.from('prod_job_works').update(v).eq('id', j.id).select()))[0]; if (!d) throw new Error('You do not have access to update job-work.'); Object.assign(j, d); logAct(j.style_id, 'job', `${v.process} challan updated: received ${v.received_qty} of ${v.sent_qty}`); }
+      else { const d = (await q(sb.from('prod_job_works').insert({ ...v, style_id: styleId, created_by: S.me.id }).select()))[0]; S.jobs.push(d); logAct(styleId, 'job', `${v.process} challan created: ${v.sent_qty} ${v.uom} sent`); } render(); } });
 }
 function vendorForm(v0) {
   formModal({ title: v0 ? 'Edit vendor' : 'New vendor', fields: [
     { name: 'name', label: 'Vendor name', value: v0?.name, required: true }, { name: 'kind', label: 'Type', type: 'select', value: v0?.kind || 'Dyeing', options: VKINDS },
     { name: 'contact_person', label: 'Contact person', value: v0?.contact_person }, { name: 'phone', label: 'Phone', value: v0?.phone }, { name: 'city', label: 'City', value: v0?.city },
     { name: 'active', label: 'Status', type: 'checkbox', text: 'Active', value: v0 ? v0.active : true }, { name: 'notes', label: 'Notes', type: 'textarea', value: v0?.notes }],
-    submit: async v => { if (v0) { const d = (await q(sb.from('vendors').update(v).eq('id', v0.id).select()))[0]; if (!d) throw new Error('You do not have vendor access.'); Object.assign(v0, d); } else { S.vendors.push((await q(sb.from('vendors').insert(v).select()))[0]); reindex(); } render(); } });
+    submit: async v => { if (v0) { const d = (await q(sb.from('prod_vendors').update(v).eq('id', v0.id).select()))[0]; if (!d) throw new Error('You do not have vendor access.'); Object.assign(v0, d); } else { S.vendors.push((await q(sb.from('prod_vendors').insert(v).select()))[0]); reindex(); } render(); } });
 }
 function stageForm() {
   const pos = S.stages.map(x => [x.id, 'After ' + x.name]);
@@ -807,12 +814,12 @@ function stageForm() {
       const prev = IX.stage.get(+v.pos), idx = S.stages.indexOf(prev), next = S.stages[idx + 1];
       const key = v.name.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '').slice(0, 24) + '_' + Date.now().toString(36).slice(-4);
       let seq = next ? Math.floor((prev.seq + next.seq) / 2) : prev.seq + 10;
-      if (next && (seq === prev.seq || seq === next.seq)) { for (let k = 0; k < S.stages.length; k++) { const ns = (k + 1) * 20; if (S.stages[k].seq !== ns) Object.assign(S.stages[k], (await q(sb.from('stages').update({ seq: ns }).eq('id', S.stages[k].id).select()))[0]); } seq = prev.seq + 10; }
-      const d = (await q(sb.from('stages').insert({ key, name: v.name, grp: v.grp || prev.grp, seq, default_days: v.default_days, after_keys: [prev.key], optional: v.optional, owner_name: v.owner_name, active: true }).select()))[0];
+      if (next && (seq === prev.seq || seq === next.seq)) { for (let k = 0; k < S.stages.length; k++) { const ns = (k + 1) * 20; if (S.stages[k].seq !== ns) Object.assign(S.stages[k], (await q(sb.from('prod_stages').update({ seq: ns }).eq('id', S.stages[k].id).select()))[0]); } seq = prev.seq + 10; }
+      const d = (await q(sb.from('prod_stages').insert({ key, name: v.name, grp: v.grp || prev.grp, seq, default_days: v.default_days, after_keys: [prev.key], optional: v.optional, owner_name: v.owner_name, active: true }).select()))[0];
       if (!d) throw new Error('Only admins can add steps.');
-      if (v.link && next) Object.assign(next, (await q(sb.from('stages').update({ after_keys: [...new Set([...next.after_keys.filter(k => k !== prev.key), key])] }).eq('id', next.id).select()))[0]);
+      if (v.link && next) Object.assign(next, (await q(sb.from('prod_stages').update({ after_keys: [...new Set([...next.after_keys.filter(k => k !== prev.key), key])] }).eq('id', next.id).select()))[0]);
       S.stages.push(d);
-      if (v.existing) { const rows = S.styles.filter(live).map(st => ({ style_id: st.id, stage_id: d.id, days: d.default_days, applicable: true })); for (let i = 0; i < rows.length; i += 500) S.steps.push(...await q(sb.from('style_steps').insert(rows.slice(i, i + 500)).select())); }
+      if (v.existing) { const rows = S.styles.filter(live).map(st => ({ style_id: st.id, stage_id: d.id, days: d.default_days, applicable: true })); for (let i = 0; i < rows.length; i += 500) S.steps.push(...await q(sb.from('prod_style_steps').insert(rows.slice(i, i + 500)).select())); }
       reindex(); render(); toast('Step added');
     } });
 }
@@ -820,35 +827,29 @@ async function removeStage(id) {
   const sg = IX.stage.get(id), used = S.steps.filter(x => x.stage_id === id && (x.status !== 'pending' || x.actual_date)).length;
   if (!confirm(`Remove "${sg.name}" from the flow?${used ? ` ${used} style step(s) already have progress recorded against it; they will be hidden, not deleted.` : ''} New styles will no longer get this step.`)) return;
   try {
-    for (const o of S.stages) if (o.after_keys.includes(sg.key)) Object.assign(o, (await q(sb.from('stages').update({ after_keys: [...new Set(o.after_keys.flatMap(k => k === sg.key ? sg.after_keys : [k]))] }).eq('id', o.id).select()))[0]);
-    const d = (await q(sb.from('stages').update({ active: false }).eq('id', id).select()))[0]; if (!d) throw new Error('Only admins can remove steps.');
+    for (const o of S.stages) if (o.after_keys.includes(sg.key)) Object.assign(o, (await q(sb.from('prod_stages').update({ after_keys: [...new Set(o.after_keys.flatMap(k => k === sg.key ? sg.after_keys : [k]))] }).eq('id', o.id).select()))[0]);
+    const d = (await q(sb.from('prod_stages').update({ active: false }).eq('id', id).select()))[0]; if (!d) throw new Error('Only admins can remove steps.');
     S.stages = S.stages.filter(x => x.id !== id); reindex(); render(); toast('Step removed');
   } catch (e) { toast(e.message, true); }
 }
-function userFields(p) {
-  return [{ name: 'full_name', label: 'Name', value: p?.full_name },
-  { name: 'role', label: 'Role', type: 'select', value: p?.role || 'member', options: [['viewer', 'Viewer: can only see'], ['member', 'Member: access as ticked below'], ['manager', 'Manager: can edit everything'], ['admin', 'Admin: everything + users and settings']] },
-  { name: 'edit_groups', label: 'Member can update steps in', type: 'checks', value: p?.edit_groups || [], options: IX.groups.map(g => [g, g]) },
-  { name: 'can_plan', label: 'Planning', type: 'checkbox', text: 'Create styles and set plan dates', value: p?.can_plan }, { name: 'can_bom', label: 'BOM', type: 'checkbox', text: 'Edit BOM and trims', value: p?.can_bom },
-  { name: 'can_vendors', label: 'Vendors', type: 'checkbox', text: 'Edit vendors and job-work', value: p?.can_vendors },
-  { name: 'can_delete', label: 'Delete', type: 'checkbox', text: 'Delete styles and collections', value: p?.can_delete },
-  { name: 'pages', label: 'Pages this person can open', type: 'checks', value: p?.pages || PAGES.map(x => x[0]), options: PAGES, hint: 'Admins always see every page, plus Settings and the Audit log.' }];
-}
 function userForm(p) {
-  formModal({ title: `Access for ${p.full_name || p.email}`, note: p.email, fields: [...userFields(p), { name: 'active', label: 'Account', type: 'checkbox', text: 'Active (can sign in and see data)', value: p.active }],
-    submit: async v => { if (v.pages.length === PAGES.length) v.pages = null; if (p.id === S.me.id && (v.role !== 'admin' || !v.active)) throw new Error('You cannot remove your own admin access.'); const d = (await q(sb.from('profiles').update(v).eq('id', p.id).select()))[0]; if (!d) throw new Error('Not allowed.'); Object.assign(p, d); render(); } });
-}
-function inviteForm() {
-  formModal({ title: 'Add person', submitLabel: 'Add', note: 'Add the Google email they will sign in with (work or personal) and tick their access. When they open the app and sign in with Google using that email, they get this access straight away.', fields: [{ name: 'email', label: 'Email', type: 'email', required: true, full: true }, ...userFields(null)],
-    submit: async v => { if (v.pages.length === PAGES.length) v.pages = null; v.email = v.email.toLowerCase(); const ex = S.profiles.find(p => p.email === v.email);
-      if (ex) { const { email, ...rest } = v; if (!rest.full_name) delete rest.full_name; const d = (await q(sb.from('profiles').update({ ...rest, active: true }).eq('id', ex.id).select()))[0]; Object.assign(ex, d); toast('Existing account approved'); }
-      else { const d = (await q(sb.from('invites').upsert({ ...v, invited_by: S.me.id }).select()))[0]; S.invites = S.invites.filter(i => i.email !== d.email).concat(d); } render(); } });
+  const fields = [
+  { name: 'role', label: 'Role', type: 'select', full: true, value: p.role || 'viewer', options: [['viewer', 'Viewer: can only see'], ['member', 'Member: access as ticked below'], ['manager', 'Manager: can edit everything'], ['admin', 'Admin: everything + settings and audit log']] },
+  { name: 'edit_groups', label: 'Member can update steps in', type: 'checks', value: p.edit_groups || [], options: IX.groups.map(g => [g, g]) },
+  { name: 'can_plan', label: 'Planning', type: 'checkbox', text: 'Create styles and set plan dates', value: p.can_plan }, { name: 'can_bom', label: 'BOM', type: 'checkbox', text: 'Edit BOM and trims', value: p.can_bom },
+  { name: 'can_vendors', label: 'Vendors', type: 'checkbox', text: 'Edit vendors and job-work', value: p.can_vendors },
+  { name: 'can_delete', label: 'Delete', type: 'checkbox', text: 'Delete styles and collections', value: p.can_delete },
+  { name: 'pages', label: 'Pages this person can open', type: 'checks', value: p.pages || PAGES.map(x => x[0]), options: PAGES, hint: 'Admins always see every page, plus Settings and the Audit log.' }];
+  formModal({ title: `Access for ${p.full_name || p.email}`, note: `${p.email}. To remove this person from Production altogether, untick Production for them in Threads.`, fields,
+    submit: async v => { if (v.pages.length === PAGES.length) v.pages = null;
+      const d = (await q(sb.from('prod_access').upsert({ user_id: p.id, ...v }).select()))[0]; if (!d) throw new Error('Only admins can change access.');
+      Object.assign(p, v); render(); } });
 }
 
 /* ---------- mutations ---------- */
 async function patchStep(id, patch) {
   const x = IX.step.get(id);
-  try { const d = (await q(sb.from('style_steps').update(patch).eq('id', id).select()))[0]; if (!d) throw new Error('You do not have access to update this step.'); Object.assign(x, d); IX.info.delete(x.style_id); render(); }
+  try { const d = (await q(sb.from('prod_style_steps').update(patch).eq('id', id).select()))[0]; if (!d) throw new Error('You do not have access to update this step.'); Object.assign(x, d); IX.info.delete(x.style_id); render(); }
   catch (e) { toast(e.message, true); render(); }
 }
 async function onChange(el) {
@@ -864,15 +865,15 @@ async function onChange(el) {
     return patchStep(id, p);
   }
   try {
-    if (kind === 'size') { const r = UI.detail.sizes.find(s => s.id === id), v = Math.max(0, parseInt(el.value) || 0); const d = (await q(sb.from('style_sizes').update({ [f]: v }).eq('id', id).select()))[0]; if (!d) throw new Error('You do not have access to update quantities.'); Object.assign(r, d); render(); }
-    else if (kind === 'stage') { const s = IX.stage.get(id), v = el.type === 'checkbox' ? el.checked : f === 'default_days' ? Math.max(0, parseInt(el.value) || 0) : (el.value.trim() || null); if (f === 'name' && !v) throw new Error('A step needs a name.'); const d = (await q(sb.from('stages').update({ [f]: v }).eq('id', id).select()))[0]; if (!d) throw new Error('Only admins can change this.'); Object.assign(s, d); render(); toast('Saved'); }
-    else if (kind === 'setting') { const k = el.dataset.key, v = k === 'size_run' ? el.value.split(',').map(s => s.trim().toUpperCase()).filter(Boolean) : Math.max(0, parseInt(el.value) || 0); await q(sb.from('settings').upsert({ key: k, value: v })); S.settings[k] = v; toast('Saved'); }
+    if (kind === 'size') { const r = UI.detail.sizes.find(s => s.id === id), v = Math.max(0, parseInt(el.value) || 0); const d = (await q(sb.from('prod_style_sizes').update({ [f]: v }).eq('id', id).select()))[0]; if (!d) throw new Error('You do not have access to update quantities.'); Object.assign(r, d); render(); }
+    else if (kind === 'stage') { const s = IX.stage.get(id), v = el.type === 'checkbox' ? el.checked : f === 'default_days' ? Math.max(0, parseInt(el.value) || 0) : (el.value.trim() || null); if (f === 'name' && !v) throw new Error('A step needs a name.'); const d = (await q(sb.from('prod_stages').update({ [f]: v }).eq('id', id).select()))[0]; if (!d) throw new Error('Only admins can change this.'); Object.assign(s, d); render(); toast('Saved'); }
+    else if (kind === 'setting') { const k = el.dataset.key, v = k === 'size_run' ? el.value.split(',').map(s => s.trim().toUpperCase()).filter(Boolean) : Math.max(0, parseInt(el.value) || 0); await q(sb.from('prod_settings').upsert({ key: k, value: v })); S.settings[k] = v; toast('Saved'); }
   } catch (e) { toast(e.message, true); render(); }
 }
 async function uploadImage(file, id) {
   if (file.size > 5 * 1024 * 1024) return toast('Image must be under 5 MB', true);
-  try { const st = IX.style.get(id), path = `${id}/${Date.now()}.${(file.name.split('.').pop() || 'jpg').toLowerCase()}`; const { error } = await sb.storage.from('style-images').upload(path, file, { contentType: file.type }); if (error) throw error;
-    const d = (await q(sb.from('styles').update({ image_path: path }).eq('id', id).select()))[0]; Object.assign(st, d); render(); toast('Image added'); } catch (e) { toast(e.message, true); }
+  try { const st = IX.style.get(id), path = `${id}/${Date.now()}.${(file.name.split('.').pop() || 'jpg').toLowerCase()}`; const { error } = await sb.storage.from('prod-style-images').upload(path, file, { contentType: file.type }); if (error) throw error;
+    const d = (await q(sb.from('prod_styles').update({ image_path: path }).eq('id', id).select()))[0]; Object.assign(st, d); render(); toast('Image added'); } catch (e) { toast(e.message, true); }
 }
 
 /* ---------- events ---------- */
@@ -895,16 +896,15 @@ const ACT = {
   'add-bom': el => bomForm(+el.dataset.id, null), 'edit-bom': el => bomForm(route().id, UI.detail.bom.find(b => b.id === +el.dataset.id)),
   'add-job': el => jobForm(+el.dataset.id, null), 'edit-job': el => { const j = S.jobs.find(x => x.id === +el.dataset.id); jobForm(j.style_id, j); },
   'add-vendor': () => vendorForm(null), 'edit-vendor': el => vendorForm(IX.vendor.get(+el.dataset.id)),
-  'setup-sizes': async el => { const id = +el.dataset.id, st = IX.style.get(id), list = sizeList(st.sizes); try { UI.detail.sizes = await q(sb.from('style_sizes').insert(list.map((s, i) => ({ style_id: id, size: s, seq: i }))).select()); UI.detail.sizes.sort((a, b) => a.seq - b.seq); render(); } catch (e) { toast(e.message, true); } },
-  'add-size': el => { const id = +el.dataset.id; formModal({ title: 'Add size', fields: [{ name: 'size', label: 'Size', required: true }, { name: 'planned', label: 'Planned qty', type: 'number' }], submit: async v => { const d = (await q(sb.from('style_sizes').insert({ style_id: id, size: v.size.toUpperCase(), planned: v.planned, seq: UI.detail.sizes.length }).select()))[0]; UI.detail.sizes.push(d); render(); } }); },
+  'setup-sizes': async el => { const id = +el.dataset.id, st = IX.style.get(id), list = sizeList(st.sizes); try { UI.detail.sizes = await q(sb.from('prod_style_sizes').insert(list.map((s, i) => ({ style_id: id, size: s, seq: i }))).select()); UI.detail.sizes.sort((a, b) => a.seq - b.seq); render(); } catch (e) { toast(e.message, true); } },
+  'add-size': el => { const id = +el.dataset.id; formModal({ title: 'Add size', fields: [{ name: 'size', label: 'Size', required: true }, { name: 'planned', label: 'Planned qty', type: 'number' }], submit: async v => { const d = (await q(sb.from('prod_style_sizes').insert({ style_id: id, size: v.size.toUpperCase(), planned: v.planned, seq: UI.detail.sizes.length }).select()))[0]; UI.detail.sizes.push(d); render(); } }); },
   'pick-image': () => $('#imgfile').click(),
   'copy-digest': async () => { const t = digestText(); try { await navigator.clipboard.writeText(t); toast('Digest copied. Paste it in your team chat.'); } catch { toast('Could not copy. Select the text in the digest box instead.', true); } },
   'sel-clear': el => { UI.sel[el.dataset.k].clear(); render(); }, 'sel-delete': el => deleteSelected(el.dataset.k),
   'sel-all-col': () => { const all = S.collections.every(c => UI.sel.col.has(c.id)); UI.sel.col = new Set(all ? [] : S.collections.map(c => c.id)); render(); },
   'audit-reload': () => loadAudit(true), 'audit-more': () => loadAudit(false),
   'add-stage': stageForm, 'del-stage': el => removeStage(+el.dataset.id),
-  'invite': inviteForm, 'edit-user': el => userForm(S.profiles.find(p => p.id === el.dataset.id)),
-  'del-invite': async el => { try { await q(sb.from('invites').delete().eq('email', el.dataset.email)); S.invites = S.invites.filter(i => i.email !== el.dataset.email); render(); } catch (e) { toast(e.message, true); } },
+  'edit-user': el => userForm(S.profiles.find(p => p.id === el.dataset.id)),
 };
 document.addEventListener('click', e => {
   if (e.target.closest('input,select,textarea,label') && !e.target.closest('[data-act="pick-image"]')) return;
@@ -915,6 +915,7 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('submit', async e => {
   e.preventDefault();
+  if (e.target.id === 'authform') { const b = e.target.querySelector('button'); b.disabled = true; await authSubmit(e.target); b.disabled = false; return; }
   if (e.target.id === 'mform' && MODAL) { const b = e.target.querySelector('button[type=submit]'); b.disabled = true; try { const r = await MODAL.submit(readForm(e.target, MODAL.fields)); if (r !== false) closeModal(); } catch (err) { toast(err.message, true); b.disabled = false; } }
 });
 document.addEventListener('change', e => {
