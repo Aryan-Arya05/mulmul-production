@@ -80,6 +80,9 @@ td input[type=number]{width:64px;text-align:right}td select{min-width:112px}td i
 .checks{display:flex;flex-wrap:wrap;gap:6px 14px;color:var(--ink);font-size:13px}.checks label{flex-direction:row;align-items:center;gap:6px;color:var(--ink);font-size:13px}
 .note{background:var(--soft);border-radius:9px;padding:9px 12px;font-size:12.5px;color:#5d554f;margin:0 0 12px}
 label[hidden]{display:none!important}
+.ck{width:34px;padding-right:0}.ck input,.cardck{width:17px;height:17px;accent-color:var(--accent);cursor:pointer}
+.bulk{display:flex;align-items:center;gap:10px;background:var(--accent-soft);border:1px solid #ecd3d7;border-radius:10px;padding:8px 12px;margin-bottom:10px;font-weight:500;color:var(--accent)}.bulk:empty{display:none}
+.btn.danger{background:var(--bad);border-color:var(--bad);color:#fff}.card.click{cursor:pointer}.card.sel{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}
 .hint{font-size:11.5px;color:var(--mute)}
 #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#231e1b;color:#fff;padding:10px 16px;border-radius:10px;font-size:13px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:80;max-width:90vw}
 #toast.show{opacity:1}#toast.err{background:var(--bad)}
@@ -145,7 +148,7 @@ const ico = k => `<svg viewBox="0 0 24 24">${ICON[k]}</svg>`;
 /* ---------- state ---------- */
 const S = { session: null, me: null, stages: [], settings: {}, collections: [], styles: [], steps: [], vendors: [], profiles: [], jobs: [], invites: [], loadedAt: 0 };
 const IX = {};
-const UI = { tab: 'steps', F: { q: '', col: '', health: '', grp: '', kind: '' }, work: { grp: '', mode: 'ready' }, jobs: 'open', authMode: 'in', detail: {} };
+const UI = { tab: 'steps', F: { q: '', col: '', health: '', grp: '', kind: '' }, work: { grp: '', mode: 'ready' }, jobs: 'open', authMode: 'in', detail: {}, sel: { style: new Set(), col: new Set() } };
 function reindex() {
   S.stages.sort((a, b) => a.seq - b.seq);
   IX.stage = new Map(S.stages.map(s => [s.id, s]));
@@ -303,7 +306,7 @@ function render() {
   if (keep) { const n = $(keep.sel); if (n && !n.disabled) { n.focus(); if (keep.text) n.value = keep.val; } }
   if (r.name === 's' && r.id) loadDetail(r.id);
 }
-window.addEventListener('hashchange', () => { window.scrollTo(0, 0); render(); });
+window.addEventListener('hashchange', () => { window.scrollTo(0, 0); UI.sel.style.clear(); UI.sel.col.clear(); render(); });
 window.addEventListener('focus', () => { if (S.loadedAt && Date.now() - S.loadedAt > 180000 && !$('#modal-root').innerHTML) refresh(true); });
 
 /* ---------- shared pieces ---------- */
@@ -313,15 +316,16 @@ function strip(steps) {
   return `<div class="strip">${h}</div>`;
 }
 function styleRows(list) {
-  if (!list.length) return `<tr><td colspan="8" class="empty">No styles match.</td></tr>`;
+  const M = can.manager(), cs = M ? 9 : 8;
+  if (!list.length) return `<tr><td colspan="${cs}" class="empty">No styles match.</td></tr>`;
   return list.slice(0, 400).map(st => {
     const i = info(st), cur = i.current ? IX.stage.get(i.current.stage_id) : null;
-    return `<tr class="click" data-act="go" data-href="#/s/${st.id}"><td><div class="b">${esc(st.style_code)}${st.priority === 'high' ? ' <span class="chip acc">Priority</span>' : ''}</div><div class="small mute">${esc([st.style_name, st.color].filter(Boolean).join(' · ') || '—')}</div></td>
+    return `<tr class="click" data-act="go" data-href="#/s/${st.id}">${M ? `<td class="ck"><input type="checkbox" data-sel="style" data-id="${st.id}" ${UI.sel.style.has(st.id) ? 'checked' : ''}></td>` : ''}<td><div class="b">${esc(st.style_code)}${st.priority === 'high' ? ' <span class="chip acc">Priority</span>' : ''}</div><div class="small mute">${esc([st.style_name, st.color].filter(Boolean).join(' · ') || '—')}</div></td>
     <td class="small">${esc(IX.col.get(st.collection_id)?.name || '')}${st.kind === 'replenish' ? '<br><span class="mute">Replenish</span>' : ''}</td>
     <td class="num">${nf(st.production_qty || st.planned_qty)}</td><td>${strip(i.steps)}</td>
     <td class="small">${cur ? esc(cur.name) + (i.current.plan_date ? `<br><span class="${stepState(i.current) === 'late' ? 'b' : 'mute'}" ${stepState(i.current) === 'late' ? 'style="color:var(--bad)"' : ''}>due ${fmt(i.current.plan_date)}</span>` : '') : '—'}</td>
     <td class="small nowrap">${i.target ? fmt(i.target) : '—'}</td><td class="small nowrap">${i.health === 'done' ? '—' : i.proj ? fmt(i.proj) : '—'}</td><td>${hchip(i.health)}</td></tr>`;
-  }).join('') + (list.length > 400 ? `<tr><td colspan="8" class="empty">Showing first 400 of ${list.length}. Narrow the filters.</td></tr>` : '');
+  }).join('') + (list.length > 400 ? `<tr><td colspan="${cs}" class="empty">Showing first 400 of ${list.length}. Narrow the filters.</td></tr>` : '');
 }
 function filterStyles(colId) {
   const F = UI.F, qq = F.q.toLowerCase();
@@ -335,6 +339,29 @@ function filterStyles(colId) {
     return true;
   });
 }
+function bulkBar(kind) {
+  const n = UI.sel[kind].size; if (!n) return '';
+  return `<span>${n} ${kind === 'style' ? 'style' : 'collection'}${n === 1 ? '' : 's'} selected</span><span class="sp"></span><button class="btn sm ghost" data-act="sel-clear" data-k="${kind}">Clear</button><button class="btn sm danger" data-act="sel-delete" data-k="${kind}">Delete selected</button>`;
+}
+async function deleteSelected(kind) {
+  const ids = [...UI.sel[kind]]; if (!ids.length) return;
+  let msg;
+  if (kind === 'style') msg = `Delete ${ids.length} style${ids.length === 1 ? '' : 's'} with all steps, BOM, job-work and size data?`;
+  else { const n = S.styles.filter(s => UI.sel.col.has(s.collection_id)).length; msg = `Delete ${ids.length} collection${ids.length === 1 ? '' : 's'}${n ? ` and the ${n} style${n === 1 ? '' : 's'} inside ${ids.length === 1 ? 'it' : 'them'}, with all tracking data` : ''}?`; }
+  if (!confirm(msg + '\n\nThis cannot be undone.')) return;
+  try {
+    const gone = [];
+    for (let i = 0; i < ids.length; i += 100) (await q(sb.from(kind === 'style' ? 'styles' : 'collections').delete().in('id', ids.slice(i, i + 100)).select('id'))).forEach(r => gone.push(r.id));
+    const g = new Set(gone);
+    if (kind === 'style') S.styles = S.styles.filter(x => !g.has(x.id));
+    else { S.collections = S.collections.filter(x => !g.has(x.id)); S.styles = S.styles.filter(x => !g.has(x.collection_id)); }
+    const live2 = new Set(S.styles.map(x => x.id));
+    S.steps = S.steps.filter(x => live2.has(x.style_id)); S.jobs = S.jobs.filter(x => live2.has(x.style_id));
+    UI.sel[kind].clear(); reindex(); render();
+    if (gone.length < ids.length) toast(`${gone.length} deleted. ${ids.length - gone.length} could not be deleted: ${kind === 'style' ? 'only managers and admins can delete styles' : 'only admins can delete collections'}.`, true);
+    else toast(`${gone.length} ${kind === 'style' ? 'style' : 'collection'}${gone.length === 1 ? '' : 's'} deleted`);
+  } catch (e) { toast(e.message, true); }
+}
 function trackerBlock(colId) {
   const F = UI.F, o = (v, l, cur) => `<option value="${esc(v)}" ${String(cur) === String(v) ? 'selected' : ''}>${esc(l)}</option>`;
   return `<div class="filters"><input type="search" placeholder="Search style, name, colour" value="${esc(F.q)}" data-f="q" style="flex:1;min-width:180px">
@@ -342,7 +369,8 @@ function trackerBlock(colId) {
   <select data-f="health"><option value="">Any status</option>${Object.entries(HEALTH).map(([k, v]) => o(k, v[0], F.health)).join('')}</select>
   <select data-f="grp"><option value="">Any stage</option>${IX.groups.map(g => o(g, 'At ' + g, F.grp)).join('')}</select>
   <select data-f="kind"><option value="">New + replenish</option>${o('new', 'New', F.kind)}${o('replenish', 'Replenish', F.kind)}</select></div>
-  <div class="tw"><table><thead><tr><th>Style</th><th>Collection</th><th class="num">Qty</th><th>Steps</th><th>Now at</th><th>Planned ready</th><th>Projected</th><th>Status</th></tr></thead><tbody id="trk" data-col="${colId || ''}">${styleRows(filterStyles(colId))}</tbody></table></div>
+  <div class="bulk" id="bulk">${bulkBar('style')}</div>
+  <div class="tw"><table><thead><tr>${can.manager() ? '<th class="ck"><input type="checkbox" data-sel="all-style" title="Select all styles in this list"></th>' : ''}<th>Style</th><th>Collection</th><th class="num">Qty</th><th>Steps</th><th>Now at</th><th>Planned ready</th><th>Projected</th><th>Status</th></tr></thead><tbody id="trk" data-col="${colId || ''}">${styleRows(filterStyles(colId))}</tbody></table></div>
   <p class="small mute" style="margin-top:8px"><i class="dot done" style="display:inline-block;vertical-align:-2px"></i> done &nbsp; <i class="dot prog" style="display:inline-block;vertical-align:-2px"></i> in process &nbsp; <i class="dot late" style="display:inline-block;vertical-align:-2px"></i> late &nbsp; <i class="dot" style="display:inline-block;vertical-align:-2px"></i> pending &nbsp; <i class="dot na" style="display:inline-block;vertical-align:-2px"></i> not needed</p>`;
 }
 
@@ -390,11 +418,13 @@ function vHome() {
 }
 function vTracker() { return `<div class="top"><div><h1>Tracker</h1><div class="sub">Every style, every step.</div></div><span class="sp"></span>${can.plan() ? '<button class="btn primary" data-act="new-style">+ New style</button>' : ''}</div>${trackerBlock(null)}`; }
 function vCollections() {
-  return `<div class="top"><div><h1>Collections</h1><div class="sub">${S.collections.length} collections</div></div><span class="sp"></span>${can.plan() ? '<button class="btn primary" data-act="new-collection">+ New collection</button>' : ''}</div>
+  const A = can.admin();
+  return `<div class="top"><div><h1>Collections</h1><div class="sub">${S.collections.length} collections</div></div><span class="sp"></span>${A && S.collections.length ? '<button class="btn" data-act="sel-all-col">Select all</button>' : ''}${can.plan() ? '<button class="btn primary" data-act="new-collection">+ New collection</button>' : ''}</div>
+  <div class="bulk" id="bulk">${bulkBar('col')}</div>
   <div class="grid g3">${S.collections.map(c => { const ss = S.styles.filter(s => s.collection_id === c.id); let a = 0, d = 0, l = 0; ss.forEach(s => { const i = info(s); a += i.app.length; d += i.done.length; if (i.late.length && live(s)) l++; }); const pct = a ? Math.round(d / a * 100) : 0;
-    return `<a class="card" href="#/c/${c.id}"><div class="hd"><h2>${esc(c.name)}</h2><span class="sp"></span><span class="chip ${c.status === 'active' ? 'ok' : ''}">${esc(c.status)}</span></div>
+    return `<div class="card click ${UI.sel.col.has(c.id) ? 'sel' : ''}" data-act="go" data-href="#/c/${c.id}"><div class="hd">${A ? `<input type="checkbox" class="cardck" data-sel="col" data-id="${c.id}" ${UI.sel.col.has(c.id) ? 'checked' : ''} title="Select">` : ''}<h2>${esc(c.name)}</h2><span class="sp"></span><span class="chip ${c.status === 'active' ? 'ok' : ''}">${esc(c.status)}</span></div>
     <div class="small mute">${ss.length} styles · ${nf(ss.reduce((x, s) => x + (s.production_qty || s.planned_qty || 0), 0))} units${c.launch_date ? ' · launch ' + fmt(c.launch_date) : ''}</div>
-    <div style="display:flex;align-items:center;gap:8px;margin-top:10px"><div class="bar" style="flex:1"><i style="width:${pct}%"></i></div><span class="small mute">${pct}%</span>${l ? `<span class="chip bad">${l} delayed</span>` : ''}</div></a>`; }).join('') || '<div class="empty">No collections yet.</div>'}</div>`;
+    <div style="display:flex;align-items:center;gap:8px;margin-top:10px"><div class="bar" style="flex:1"><i style="width:${pct}%"></i></div><span class="small mute">${pct}%</span>${l ? `<span class="chip bad">${l} delayed</span>` : ''}</div></div>`; }).join('') || '<div class="empty">No collections yet.</div>'}</div>`;
 }
 function vCollection(id) {
   const c = IX.col.get(id); if (!c) return '<div class="empty">Collection not found.</div>';
@@ -593,6 +623,7 @@ function collectionForm(c) {
     { name: 'launch_date', label: 'Launch date', type: 'date', value: c?.launch_date },
     { name: 'status', label: 'Status', type: 'select', value: c?.status || 'active', options: [['planning', 'Planning'], ['active', 'Active'], ['completed', 'Completed'], ['archived', 'Archived']] },
     { name: 'notes', label: 'Notes', type: 'textarea', value: c?.notes }],
+    danger: c && can.admin() ? { label: 'Delete collection', run: async () => { UI.sel.col = new Set([c.id]); closeModal(); location.hash = '#/collections'; await deleteSelected('col'); UI.sel.col.clear(); return false; } } : null,
     submit: async v => { if (c) { const d = (await q(sb.from('collections').update(v).eq('id', c.id).select()))[0]; if (!d) throw new Error('You do not have access to edit collections.'); Object.assign(c, d); } else { const d = (await q(sb.from('collections').insert({ ...v, created_by: S.me.id }).select()))[0]; S.collections.push(d); reindex(); location.hash = '#/c/' + d.id; } render(); } });
 }
 function styleForm(st, colId) {
@@ -801,6 +832,8 @@ const ACT = {
   'add-size': el => { const id = +el.dataset.id; formModal({ title: 'Add size', fields: [{ name: 'size', label: 'Size', required: true }, { name: 'planned', label: 'Planned qty', type: 'number' }], submit: async v => { const d = (await q(sb.from('style_sizes').insert({ style_id: id, size: v.size.toUpperCase(), planned: v.planned, seq: UI.detail.sizes.length }).select()))[0]; UI.detail.sizes.push(d); render(); } }); },
   'pick-image': () => $('#imgfile').click(),
   'copy-digest': async () => { const t = digestText(); try { await navigator.clipboard.writeText(t); toast('Digest copied. Paste it in your team chat.'); } catch { toast('Could not copy. Select the text in the digest box instead.', true); } },
+  'sel-clear': el => { UI.sel[el.dataset.k].clear(); render(); }, 'sel-delete': el => deleteSelected(el.dataset.k),
+  'sel-all-col': () => { const all = S.collections.every(c => UI.sel.col.has(c.id)); UI.sel.col = new Set(all ? [] : S.collections.map(c => c.id)); render(); },
   'add-stage': stageForm, 'del-stage': el => removeStage(+el.dataset.id),
   'invite': inviteForm, 'edit-user': el => userForm(S.profiles.find(p => p.id === el.dataset.id)),
   'del-invite': async el => { try { await q(sb.from('invites').delete().eq('email', el.dataset.email)); S.invites = S.invites.filter(i => i.email !== el.dataset.email); render(); } catch (e) { toast(e.message, true); } },
@@ -821,6 +854,12 @@ document.addEventListener('change', e => {
   if (el.id === 'imgfile' && el.files[0]) return uploadImage(el.files[0], route().id);
   if (el.name === 'collection_id' && el.closest('#mform')) { const nc = $('#mform [name=new_collection]'); if (nc) { nc.closest('label').hidden = el.value !== '__new'; if (el.value === '__new') nc.focus(); } return; }
   if (el.id === 'pmode') { $('#pdlabel').textContent = el.value === 'forward' ? 'Start date' : 'Launch date'; return; }
+  if (el.dataset.sel) {
+    const k = el.dataset.sel;
+    if (k === 'all-style') { const tb = $('#trk'), list = filterStyles(+tb.dataset.col || null); list.forEach(st => el.checked ? UI.sel.style.add(st.id) : UI.sel.style.delete(st.id)); tb.innerHTML = styleRows(list); }
+    else { const id = +el.dataset.id; el.checked ? UI.sel[k].add(id) : UI.sel[k].delete(id); if (k === 'col') el.closest('.card').classList.toggle('sel', el.checked); }
+    $('#bulk').innerHTML = bulkBar(k === 'col' ? 'col' : 'style'); return;
+  }
   if (el.dataset.chg) return onChange(el);
   if (el.dataset.f && el.tagName === 'SELECT') { UI.F[el.dataset.f] = el.value; const tb = $('#trk'); tb.innerHTML = styleRows(filterStyles(+tb.dataset.col || null)); return; }
   if (el.dataset.w) { UI.work[el.dataset.w] = el.value; return render(); }
