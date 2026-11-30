@@ -141,6 +141,7 @@ const ICON = {
   home: '<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/>', work: '<path d="M9 11l3 3 8-8"/><path d="M20 12v7a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h10"/>',
   track: '<path d="M4 6h16M4 12h16M4 18h10"/>', coll: '<rect x="3" y="4" width="7" height="7" rx="1.5"/><rect x="14" y="4" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
   delay: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', vend: '<path d="M3 7h11v9H3z"/><path d="M14 10h4l3 3v3h-7"/><circle cx="7" cy="18" r="1.8"/><circle cx="17" cy="18" r="1.8"/>',
+  audit: '<path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4"/><path d="M9 12h7M9 16h7M9 8h3"/>',
   set: '<circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1.3l2-1.5-2-3.4-2.3.9a7 7 0 0 0-2.2-1.3L14 3h-4l-.4 2.4a7 7 0 0 0-2.2 1.3l-2.3-.9-2 3.4 2 1.5A7 7 0 0 0 5 12c0 .4 0 .9.1 1.3l-2 1.5 2 3.4 2.3-.9a7 7 0 0 0 2.2 1.3L10 21h4l.4-2.4a7 7 0 0 0 2.2-1.3l2.3.9 2-3.4-2-1.5c.1-.4.1-.9.1-1.3z"/>'
 };
 const ico = k => `<svg viewBox="0 0 24 24">${ICON[k]}</svg>`;
@@ -148,7 +149,7 @@ const ico = k => `<svg viewBox="0 0 24 24">${ICON[k]}</svg>`;
 /* ---------- state ---------- */
 const S = { session: null, me: null, stages: [], settings: {}, collections: [], styles: [], steps: [], vendors: [], profiles: [], jobs: [], invites: [], loadedAt: 0 };
 const IX = {};
-const UI = { tab: 'steps', F: { q: '', col: '', health: '', grp: '', kind: '' }, work: { grp: '', mode: 'ready' }, jobs: 'open', authMode: 'in', detail: {}, sel: { style: new Set(), col: new Set() } };
+const UI = { tab: 'steps', F: { q: '', col: '', health: '', grp: '', kind: '' }, work: { grp: '', mode: 'ready' }, jobs: 'open', authMode: 'in', detail: {}, sel: { style: new Set(), col: new Set() }, audit: { user: '', table: '', action: '', q: '', from: '', to: '', rows: [], more: false, loaded: false, loading: false } };
 function reindex() {
   S.stages.sort((a, b) => a.seq - b.seq);
   IX.stage = new Map(S.stages.map(s => [s.id, s]));
@@ -171,7 +172,10 @@ const can = {
   bom: () => S.me.role !== 'viewer' && (can.manager() || S.me.can_bom),
   vendors: () => S.me.role !== 'viewer' && (can.manager() || S.me.can_vendors),
   floor: () => S.me.role !== 'viewer' && (can.plan() || S.me.edit_groups.length > 0),
+  del: scope => S.me.role !== 'viewer' && (can.admin() || S.me.can_delete || (scope === 'style' && S.me.role === 'manager')),
+  page: n => can.admin() || !S.me.pages || S.me.pages.includes(n),
 };
+const PAGES = [['home', 'Dashboard'], ['work', 'My work'], ['tracker', 'Tracker'], ['collections', 'Collections'], ['delays', 'Delays'], ['vendors', 'Vendors']];
 
 /* ---------- planning maths ---------- */
 function computePlan(rows, mode, date) {
@@ -272,6 +276,7 @@ async function boot(session) {
     S.me = me;
     if (!me || !me.active) return renderPending();
     await loadAll(); render();
+    try { if (sessionStorage.getItem('mp_signin') !== me.id) { sessionStorage.setItem('mp_signin', me.id); sb.from('audit_log').insert({ action: 'sign_in', user_id: me.id, user_email: me.email, label: me.full_name || me.email }).then(() => {}); } } catch (_) {}
   } catch (e) { bootUser = null; $('#app').innerHTML = `<div class="auth"><div class="box"><h1>Could not load</h1><p>${esc(e.message)}</p><button class="btn primary" data-act="reload">Try again</button></div></div>`; }
 }
 function renderAuth() {
@@ -289,10 +294,15 @@ function lateCount() { let n = 0; for (const st of S.styles) if (live(st)) n += 
 function render() {
   if (!S.me || !S.loadedAt) return;
   const r = route(), lc = lateCount();
-  const items = [['home', '', 'Dashboard', 'home'], ['work', 'work', 'My work', 'work'], ['tracker', 'tracker', 'Tracker', 'track'], ['collections', 'collections', 'Collections', 'coll'], ['delays', 'delays', 'Delays', 'delay'], ['vendors', 'vendors', 'Vendors', 'vend']];
-  if (can.admin()) items.push(['settings', 'settings', 'Settings', 'set']);
+  const items = [['home', '', 'Dashboard', 'home'], ['work', 'work', 'My work', 'work'], ['tracker', 'tracker', 'Tracker', 'track'], ['collections', 'collections', 'Collections', 'coll'], ['delays', 'delays', 'Delays', 'delay'], ['vendors', 'vendors', 'Vendors', 'vend']].filter(i => can.page(i[0]));
+  if (can.admin()) items.push(['audit', 'audit', 'Audit log', 'audit'], ['settings', 'settings', 'Settings', 'set']);
+  const need = { c: ['collections'], s: ['tracker', 'collections', 'work'], settings: [], audit: [] }[r.name] || [r.name];
+  if (!(need.length ? need.some(can.page) : can.admin()) || !(r.name in { home: 1, work: 1, tracker: 1, collections: 1, c: 1, s: 1, delays: 1, vendors: 1, settings: 1, audit: 1 })) {
+    if (!items.length) { $('#app').innerHTML = `<div class="auth"><div class="box"><h1>No pages assigned</h1><p>Your account is active but no pages have been given to you yet. Ask your admin to tick pages for you in Settings.</p><button class="btn" data-act="signout">Sign out</button></div></div>`; return; }
+    if (location.hash !== '#/' + items[0][1]) { location.hash = '#/' + items[0][1]; return; }
+  }
   const on = n => (r.name === n || (n === 'collections' && r.name === 'c') || (n === 'tracker' && r.name === 's')) ? 'on' : '';
-  const views = { home: vHome, work: vWork, tracker: vTracker, collections: vCollections, c: vCollection, s: vStyle, delays: vDelays, vendors: vVendors, settings: vSettings };
+  const views = { home: vHome, work: vWork, tracker: vTracker, collections: vCollections, c: vCollection, s: vStyle, delays: vDelays, vendors: vVendors, settings: vSettings, audit: vAudit };
   const body = (views[r.name] || vHome)(r.id);
   const ae = document.activeElement, keep = ae && ae.dataset && ae.dataset.chg && ae.dataset.field ? { sel: `[data-chg="${ae.dataset.chg}"][data-id="${ae.dataset.id}"][data-field="${ae.dataset.field}"]`, val: ae.value, text: ae.type === 'text' || ae.type === 'number' } : null;
   const sc = [...document.querySelectorAll('.tw')].map(n => n.scrollLeft);
@@ -301,10 +311,11 @@ function render() {
     <div class="me"><b>${esc(S.me.full_name || S.me.email)}</b><span>${esc(S.me.role)}${S.me.edit_groups.length ? ' · ' + esc(S.me.edit_groups.join(', ')) : ''}</span><br>
     <button class="btn sm" data-act="refresh">Refresh</button> <button class="btn sm ghost" data-act="signout">Sign out</button></div></aside>
     <main class="main"><div class="mtop"><span>Mulmul Production</span><span class="sp"></span><button class="btn sm" data-act="refresh">Refresh</button><button class="btn sm ghost" data-act="signout">Sign out</button></div>${body}</main></div>
-    <nav class="bot">${items.slice(0, 5).map(i => `<a href="#/${i[1]}" class="${on(i[0])}">${ico(i[3])}${i[2]}</a>`).join('')}${can.admin() ? `<a href="#/settings" class="${on('settings')}">${ico('set')}Settings</a>` : `<a href="#/vendors" class="${on('vendors')}">${ico('vend')}Vendors</a>`}</nav>`;
+    <nav class="bot">${items.filter(i => i[0] !== 'audit' && i[0] !== 'vendors').slice(0, 6).map(i => `<a href="#/${i[1]}" class="${on(i[0])}">${ico(i[3])}${i[2]}</a>`).join('')}${!can.admin() && can.page('vendors') ? `<a href="#/vendors" class="${on('vendors')}">${ico('vend')}Vendors</a>` : ''}</nav>`;
   document.querySelectorAll('.tw').forEach((n, k) => { if (sc[k]) n.scrollLeft = sc[k]; });
   if (keep) { const n = $(keep.sel); if (n && !n.disabled) { n.focus(); if (keep.text) n.value = keep.val; } }
   if (r.name === 's' && r.id) loadDetail(r.id);
+  if (r.name === 'audit' && !UI.audit.loaded && !UI.audit.loading) loadAudit(true);
 }
 window.addEventListener('hashchange', () => { window.scrollTo(0, 0); UI.sel.style.clear(); UI.sel.col.clear(); render(); });
 window.addEventListener('focus', () => { if (S.loadedAt && Date.now() - S.loadedAt > 180000 && !$('#modal-root').innerHTML) refresh(true); });
@@ -316,7 +327,7 @@ function strip(steps) {
   return `<div class="strip">${h}</div>`;
 }
 function styleRows(list) {
-  const M = can.manager(), cs = M ? 9 : 8;
+  const M = can.del('style'), cs = M ? 9 : 8;
   if (!list.length) return `<tr><td colspan="${cs}" class="empty">No styles match.</td></tr>`;
   return list.slice(0, 400).map(st => {
     const i = info(st), cur = i.current ? IX.stage.get(i.current.stage_id) : null;
@@ -358,7 +369,7 @@ async function deleteSelected(kind) {
     const live2 = new Set(S.styles.map(x => x.id));
     S.steps = S.steps.filter(x => live2.has(x.style_id)); S.jobs = S.jobs.filter(x => live2.has(x.style_id));
     UI.sel[kind].clear(); reindex(); render();
-    if (gone.length < ids.length) toast(`${gone.length} deleted. ${ids.length - gone.length} could not be deleted: ${kind === 'style' ? 'only managers and admins can delete styles' : 'only admins can delete collections'}.`, true);
+    if (gone.length < ids.length) toast(`${gone.length} deleted. ${ids.length - gone.length} could not be deleted: ${kind === 'style' ? 'you do not have delete access for styles' : 'you do not have delete access for collections'}.`, true);
     else toast(`${gone.length} ${kind === 'style' ? 'style' : 'collection'}${gone.length === 1 ? '' : 's'} deleted`);
   } catch (e) { toast(e.message, true); }
 }
@@ -370,7 +381,7 @@ function trackerBlock(colId) {
   <select data-f="grp"><option value="">Any stage</option>${IX.groups.map(g => o(g, 'At ' + g, F.grp)).join('')}</select>
   <select data-f="kind"><option value="">New + replenish</option>${o('new', 'New', F.kind)}${o('replenish', 'Replenish', F.kind)}</select></div>
   <div class="bulk" id="bulk">${bulkBar('style')}</div>
-  <div class="tw"><table><thead><tr>${can.manager() ? '<th class="ck"><input type="checkbox" data-sel="all-style" title="Select all styles in this list"></th>' : ''}<th>Style</th><th>Collection</th><th class="num">Qty</th><th>Steps</th><th>Now at</th><th>Planned ready</th><th>Projected</th><th>Status</th></tr></thead><tbody id="trk" data-col="${colId || ''}">${styleRows(filterStyles(colId))}</tbody></table></div>
+  <div class="tw"><table><thead><tr>${can.del('style') ? '<th class="ck"><input type="checkbox" data-sel="all-style" title="Select all styles in this list"></th>' : ''}<th>Style</th><th>Collection</th><th class="num">Qty</th><th>Steps</th><th>Now at</th><th>Planned ready</th><th>Projected</th><th>Status</th></tr></thead><tbody id="trk" data-col="${colId || ''}">${styleRows(filterStyles(colId))}</tbody></table></div>
   <p class="small mute" style="margin-top:8px"><i class="dot done" style="display:inline-block;vertical-align:-2px"></i> done &nbsp; <i class="dot prog" style="display:inline-block;vertical-align:-2px"></i> in process &nbsp; <i class="dot late" style="display:inline-block;vertical-align:-2px"></i> late &nbsp; <i class="dot" style="display:inline-block;vertical-align:-2px"></i> pending &nbsp; <i class="dot na" style="display:inline-block;vertical-align:-2px"></i> not needed</p>`;
 }
 
@@ -418,7 +429,7 @@ function vHome() {
 }
 function vTracker() { return `<div class="top"><div><h1>Tracker</h1><div class="sub">Every style, every step.</div></div><span class="sp"></span>${can.plan() ? '<button class="btn primary" data-act="new-style">+ New style</button>' : ''}</div>${trackerBlock(null)}`; }
 function vCollections() {
-  const A = can.admin();
+  const A = can.del('collection');
   return `<div class="top"><div><h1>Collections</h1><div class="sub">${S.collections.length} collections</div></div><span class="sp"></span>${A && S.collections.length ? '<button class="btn" data-act="sel-all-col">Select all</button>' : ''}${can.plan() ? '<button class="btn primary" data-act="new-collection">+ New collection</button>' : ''}</div>
   <div class="bulk" id="bulk">${bulkBar('col')}</div>
   <div class="grid g3">${S.collections.map(c => { const ss = S.styles.filter(s => s.collection_id === c.id); let a = 0, d = 0, l = 0; ss.forEach(s => { const i = info(s); a += i.app.length; d += i.done.length; if (i.late.length && live(s)) l++; }); const pct = a ? Math.round(d / a * 100) : 0;
@@ -569,13 +580,14 @@ function vStyle(id) {
 function vSettings() {
   if (!can.admin()) return '<div class="empty">Admins only.</div>';
   const pend = S.profiles.filter(p => !p.active);
-  const acc = p => p.role === 'admin' ? 'Everything, plus users and settings' : p.role === 'manager' ? 'Edit everything' : p.role === 'viewer' ? 'View only' : [p.edit_groups.length ? 'Steps: ' + p.edit_groups.join(', ') : null, p.can_plan ? 'Planning' : null, p.can_bom ? 'BOM' : null, p.can_vendors ? 'Vendors' : null].filter(Boolean).join(' · ') || 'View only';
+  const acc = p => p.role === 'admin' ? 'Everything, plus users and settings' : p.role === 'manager' ? 'Edit everything' : p.role === 'viewer' ? 'View only' : [p.edit_groups.length ? 'Steps: ' + p.edit_groups.join(', ') : null, p.can_plan ? 'Planning' : null, p.can_bom ? 'BOM' : null, p.can_vendors ? 'Vendors' : null, p.can_delete ? 'Delete' : null].filter(Boolean).join(' · ') || 'View only';
+  const pg = p => p.role === 'admin' ? 'All' : !p.pages ? 'All' : p.pages.length ? p.pages.map(k => (PAGES.find(x => x[0] === k) || [k, k])[1]).join(', ') : 'None';
   return `<div class="top"><div><h1>Settings</h1><div class="sub">People, access and standard days per step.</div></div></div>
   <div class="card" style="padding:0;margin-bottom:14px"><div class="hd" style="padding:16px 16px 0"><h2>People &amp; access</h2><span class="sp"></span><button class="btn primary" data-act="invite">+ Add person</button></div>
   ${pend.length ? `<p class="note" style="margin:0 16px 10px">${pend.length} account${pend.length === 1 ? ' is' : 's are'} waiting for approval. Click Edit to give access.</p>` : ''}
-  <div style="overflow:auto"><table><thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Access</th><th>Status</th><th></th></tr></thead><tbody>
-  ${S.profiles.map(p => `<tr><td class="b">${esc(p.full_name || '—')}</td><td class="small">${esc(p.email)}</td><td>${esc(p.role)}</td><td class="small">${esc(acc(p))}</td><td>${p.active ? '<span class="chip ok">Active</span>' : '<span class="chip warn">Waiting</span>'}</td><td class="num"><button class="btn sm" data-act="edit-user" data-id="${p.id}">Edit</button></td></tr>`).join('')}
-  ${S.invites.map(v => `<tr><td class="b">${esc(v.full_name || '—')}</td><td class="small">${esc(v.email)}</td><td>${esc(v.role)}</td><td class="small">${esc(acc(v))}</td><td><span class="chip info">Added, not signed up yet</span></td><td class="num"><button class="btn sm danger-ghost" data-act="del-invite" data-email="${esc(v.email)}">Remove</button></td></tr>`).join('')}</tbody></table></div></div>
+  <div style="overflow:auto"><table><thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Can do</th><th>Pages</th><th>Status</th><th></th></tr></thead><tbody>
+  ${S.profiles.map(p => `<tr><td class="b">${esc(p.full_name || '—')}</td><td class="small">${esc(p.email)}</td><td>${esc(p.role)}</td><td class="small">${esc(acc(p))}</td><td class="small">${esc(pg(p))}</td><td>${p.active ? '<span class="chip ok">Active</span>' : '<span class="chip warn">Waiting</span>'}</td><td class="num"><button class="btn sm" data-act="edit-user" data-id="${p.id}">Edit</button></td></tr>`).join('')}
+  ${S.invites.map(v => `<tr><td class="b">${esc(v.full_name || '—')}</td><td class="small">${esc(v.email)}</td><td>${esc(v.role)}</td><td class="small">${esc(acc(v))}</td><td class="small">${esc(pg(v))}</td><td><span class="chip info">Added, not signed up yet</span></td><td class="num"><button class="btn sm danger-ghost" data-act="del-invite" data-email="${esc(v.email)}">Remove</button></td></tr>`).join('')}</tbody></table></div></div>
   <div class="card" style="padding:0;margin-bottom:14px"><div class="hd" style="padding:16px 16px 0"><h2>Standard days per step</h2><span class="sp"></span><button class="btn primary" data-act="add-stage">+ Add step</button></div>
   <p class="small mute" style="margin:0 16px 10px">The standard time (TAT) each step takes. New styles pick up these days and their plan dates are worked out from them. Changing a number here does not change styles already created; edit those on the style page.</p>
   <div style="overflow:auto"><table><thead><tr><th>Step</th><th>Stage group</th><th>Starts after</th><th>Owner</th><th class="num">Standard days</th><th>Can be skipped</th><th></th></tr></thead><tbody>
@@ -583,6 +595,59 @@ function vSettings() {
   <tr><td colspan="4" class="b">Total if every step runs one after another</td><td class="num b" style="padding-right:17px">${S.stages.reduce((a, x) => a + (+x.default_days || 0), 0)}</td><td colspan="2" class="small mute">Longest path: ${(() => { const r = computePlan(S.stages.map(x => ({ key: x.key, days: x.default_days, applicable: true, after: x.after_keys })), 'forward', todayISO()); return diffDays(r.end, r.start); })()} days start to warehouse</td></tr></tbody></table></div></div>
   <div class="card"><h2>General</h2><div class="plan" style="border:0;padding:0;margin:0"><label>Days between warehouse receipt and launch<input type="number" min="0" value="${+S.settings.launch_buffer_days || 0}" data-chg="setting" data-key="launch_buffer_days" style="width:120px"></label>
   <label style="flex:1;min-width:240px">Size run (comma separated, smallest first)<input type="text" value="${esc((S.settings.size_run || []).join(', '))}" data-chg="setting" data-key="size_run"></label></div></div>`;
+}
+
+/* ---------- audit log ---------- */
+const TBL = { styles: 'Style', collections: 'Collection', style_steps: 'Step', style_sizes: 'Size quantity', bom_items: 'BOM item', job_works: 'Job-work', vendors: 'Vendor', stages: 'Standard days', settings: 'Setting', profiles: 'User access', invites: 'User added' };
+const FLD = { status: 'Status', actual_date: 'Actual date', plan_date: 'Plan date', remark: 'Remark', applicable: 'Needed', days: 'Days', default_days: 'Standard days', edit_groups: 'Step access', can_plan: 'Planning', can_bom: 'BOM', can_vendors: 'Vendors', can_delete: 'Delete', pages: 'Pages', active: 'Active', role: 'Role', after_keys: 'Starts after', owner_name: 'Owner', grp: 'Stage group', seq: 'Order' };
+const fld = k => FLD[k] || (k[0].toUpperCase() + k.slice(1)).replace(/_/g, ' ');
+function aval(v) {
+  if (v === null || v === undefined || v === '') return 'empty';
+  if (v === true) return 'Yes'; if (v === false) return 'No';
+  if (Array.isArray(v)) return v.length ? v.join(', ') : 'none';
+  if (typeof v === 'object') return JSON.stringify(v);
+  if (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v)) return fmt(v);
+  return String(v).replace(/_/g, ' ');
+}
+function auditWhat(r) {
+  if (r.action === 'sign_in') return 'Opened the app';
+  if (r.action === 'insert') return 'Created';
+  if (r.action === 'delete') return 'Deleted';
+  const av = (k, v) => k === 'pages' && v === null ? 'all' : aval(v);
+  return Object.entries(r.changes || {}).map(([k, v]) => `${fld(k)}: ${av(k, v[0])} → ${av(k, v[1])}`).join('; ');
+}
+async function loadAudit(reset) {
+  const A = UI.audit; A.loading = true;
+  try {
+    let qy = sb.from('audit_log').select('*').order('id', { ascending: false }).limit(300);
+    if (A.user) qy = qy.eq('user_email', A.user); if (A.table) qy = qy.eq('table_name', A.table); if (A.action) qy = qy.eq('action', A.action);
+    if (A.q) qy = qy.ilike('label', `%${A.q.replace(/[%_]/g, '')}%`);
+    if (A.from) qy = qy.gte('at', new Date(A.from + 'T00:00:00').toISOString()); if (A.to) qy = qy.lte('at', new Date(A.to + 'T23:59:59').toISOString());
+    if (!reset && A.rows.length) qy = qy.lt('id', A.rows[A.rows.length - 1].id);
+    const d = await q(qy); A.rows = reset ? d : A.rows.concat(d); A.more = d.length === 300; A.loaded = true;
+  } catch (e) { toast(e.message, true); A.loaded = true; }
+  A.loading = false; if (route().name === 'audit') render();
+}
+function vAudit() {
+  if (!can.admin()) return '<div class="empty">Admins only.</div>';
+  const A = UI.audit, o = (v, l, cur) => `<option value="${esc(v)}" ${cur === v ? 'selected' : ''}>${esc(l)}</option>`;
+  const groups = []; let g = null;
+  for (const r of A.rows) { const k = [r.at, r.user_id, r.table_name, r.action].join('|'); if (g && g.k === k) g.rows.push(r); else groups.push(g = { k, rows: [r] }); }
+  const when = at => new Date(at).toLocaleString('en-IN', { day: 'numeric', month: 'short', year: '2-digit', hour: '2-digit', minute: '2-digit' });
+  const chip = a => `<span class="chip ${{ insert: 'ok', delete: 'bad', update: 'info', sign_in: '' }[a] || ''}">${{ insert: 'Created', delete: 'Deleted', update: 'Changed', sign_in: 'Sign-in' }[a] || esc(a)}</span>`;
+  const body = groups.map(({ rows }) => { const r = rows[0];
+    if (rows.length > 3) { const labels = [...new Set(rows.map(x => (x.label || '').split(' · ')[0]))], keys = r.action === 'update' ? [...new Set(rows.flatMap(x => Object.keys(x.changes || {})))].map(fld).join(', ') : '';
+      return `<tr><td class="small nowrap">${when(r.at)}</td><td class="small">${esc(r.user_email || 'system')}</td><td>${chip(r.action)}</td><td>${esc(TBL[r.table_name] || r.table_name)} <span class="chip">${rows.length} records</span></td><td><span class="b">${esc(labels.slice(0, 3).join(', '))}${labels.length > 3 ? ` and ${labels.length - 3} more` : ''}</span>${keys ? `<div class="small mute">${esc(keys)} changed in one go</div>` : ''}</td></tr>`; }
+    return rows.map(x => `<tr><td class="small nowrap">${when(x.at)}</td><td class="small">${esc(x.user_email || 'system')}</td><td>${chip(x.action)}</td><td>${esc(TBL[x.table_name] || x.table_name || 'App')}</td><td>${x.style_id && IX.style.has(x.style_id) ? `<a class="b" href="#/s/${x.style_id}">${esc(x.label || '')}</a>` : `<span class="b">${esc(x.label || '')}</span>`}<div class="small mute">${esc(auditWhat(x))}</div></td></tr>`).join(''); }).join('');
+  return `<div class="top"><div><h1>Audit log</h1><div class="sub">Every change made in the app: who, when and what. It cannot be edited or cleared from the app.</div></div><span class="sp"></span><button class="btn" data-act="audit-reload">Reload</button></div>
+  <div class="filters"><input type="search" placeholder="Search style, collection, vendor, email" value="${esc(A.q)}" data-a="q" style="flex:1;min-width:200px">
+  <select data-a="user"><option value="">All users</option>${S.profiles.map(p => o(p.email, p.full_name || p.email, A.user)).join('')}</select>
+  <select data-a="table"><option value="">Everything</option>${Object.entries(TBL).map(([k, v]) => o(k, v, A.table)).join('')}</select>
+  <select data-a="action"><option value="">Any action</option>${o('insert', 'Created', A.action)}${o('update', 'Changed', A.action)}${o('delete', 'Deleted', A.action)}${o('sign_in', 'Sign-in', A.action)}</select>
+  <input type="date" value="${esc(A.from)}" data-a="from" title="From date"><input type="date" value="${esc(A.to)}" data-a="to" title="To date"></div>
+  <div class="tw"><table><thead><tr><th>When</th><th>Who</th><th>Action</th><th>What</th><th>Details</th></tr></thead><tbody>
+  ${body || `<tr><td colspan="5" class="empty">${A.loaded ? 'No entries match.' : 'Loading…'}</td></tr>`}</tbody></table></div>
+  ${A.more ? '<p style="text-align:center;margin-top:12px"><button class="btn" data-act="audit-more">Load older entries</button></p>' : ''}`;
 }
 
 /* ---------- modal forms ---------- */
@@ -623,7 +688,7 @@ function collectionForm(c) {
     { name: 'launch_date', label: 'Launch date', type: 'date', value: c?.launch_date },
     { name: 'status', label: 'Status', type: 'select', value: c?.status || 'active', options: [['planning', 'Planning'], ['active', 'Active'], ['completed', 'Completed'], ['archived', 'Archived']] },
     { name: 'notes', label: 'Notes', type: 'textarea', value: c?.notes }],
-    danger: c && can.admin() ? { label: 'Delete collection', run: async () => { UI.sel.col = new Set([c.id]); closeModal(); location.hash = '#/collections'; await deleteSelected('col'); UI.sel.col.clear(); return false; } } : null,
+    danger: c && can.del('collection') ? { label: 'Delete collection', run: async () => { UI.sel.col = new Set([c.id]); closeModal(); location.hash = '#/collections'; await deleteSelected('col'); UI.sel.col.clear(); return false; } } : null,
     submit: async v => { if (c) { const d = (await q(sb.from('collections').update(v).eq('id', c.id).select()))[0]; if (!d) throw new Error('You do not have access to edit collections.'); Object.assign(c, d); } else { const d = (await q(sb.from('collections').insert({ ...v, created_by: S.me.id }).select()))[0]; S.collections.push(d); reindex(); location.hash = '#/c/' + d.id; } render(); } });
 }
 function styleForm(st, colId) {
@@ -646,7 +711,7 @@ function styleForm(st, colId) {
     { name: 'processes', label: 'Processes this style needs', type: 'checks', value: og, options: og.map(g => [g, g]) });
   base.push({ name: 'notes', label: 'Notes', type: 'textarea', value: st?.notes });
   formModal({ title: st ? `Edit ${st.style_code}` : 'New style', fields: base, submitLabel: st ? 'Save' : 'Create style',
-    danger: st && can.manager() ? { label: 'Delete style', run: async () => { if (!confirm(`Delete ${st.style_code} ${st.color || ''} and all its tracking data?`)) return false; await q(sb.from('styles').delete().eq('id', st.id)); S.styles = S.styles.filter(x => x.id !== st.id); S.steps = S.steps.filter(x => x.style_id !== st.id); S.jobs = S.jobs.filter(x => x.style_id !== st.id); reindex(); location.hash = '#/c/' + st.collection_id; } } : null,
+    danger: st && can.del('style') ? { label: 'Delete style', run: async () => { if (!confirm(`Delete ${st.style_code} ${st.color || ''} and all its tracking data?`)) return false; await q(sb.from('styles').delete().eq('id', st.id)); S.styles = S.styles.filter(x => x.id !== st.id); S.steps = S.steps.filter(x => x.style_id !== st.id); S.jobs = S.jobs.filter(x => x.style_id !== st.id); reindex(); location.hash = '#/c/' + st.collection_id; } } : null,
     submit: async v => {
       const newName = v.new_collection; delete v.new_collection;
       if (v.collection_id === '__new') {
@@ -765,15 +830,17 @@ function userFields(p) {
   { name: 'role', label: 'Role', type: 'select', value: p?.role || 'member', options: [['viewer', 'Viewer: can only see'], ['member', 'Member: access as ticked below'], ['manager', 'Manager: can edit everything'], ['admin', 'Admin: everything + users and settings']] },
   { name: 'edit_groups', label: 'Member can update steps in', type: 'checks', value: p?.edit_groups || [], options: IX.groups.map(g => [g, g]) },
   { name: 'can_plan', label: 'Planning', type: 'checkbox', text: 'Create styles and set plan dates', value: p?.can_plan }, { name: 'can_bom', label: 'BOM', type: 'checkbox', text: 'Edit BOM and trims', value: p?.can_bom },
-  { name: 'can_vendors', label: 'Vendors', type: 'checkbox', text: 'Edit vendors and job-work', value: p?.can_vendors }];
+  { name: 'can_vendors', label: 'Vendors', type: 'checkbox', text: 'Edit vendors and job-work', value: p?.can_vendors },
+  { name: 'can_delete', label: 'Delete', type: 'checkbox', text: 'Delete styles and collections', value: p?.can_delete },
+  { name: 'pages', label: 'Pages this person can open', type: 'checks', value: p?.pages || PAGES.map(x => x[0]), options: PAGES, hint: 'Admins always see every page, plus Settings and the Audit log.' }];
 }
 function userForm(p) {
   formModal({ title: `Access for ${p.full_name || p.email}`, note: p.email, fields: [...userFields(p), { name: 'active', label: 'Account', type: 'checkbox', text: 'Active (can sign in and see data)', value: p.active }],
-    submit: async v => { if (p.id === S.me.id && (v.role !== 'admin' || !v.active)) throw new Error('You cannot remove your own admin access.'); const d = (await q(sb.from('profiles').update(v).eq('id', p.id).select()))[0]; if (!d) throw new Error('Not allowed.'); Object.assign(p, d); render(); } });
+    submit: async v => { if (v.pages.length === PAGES.length) v.pages = null; if (p.id === S.me.id && (v.role !== 'admin' || !v.active)) throw new Error('You cannot remove your own admin access.'); const d = (await q(sb.from('profiles').update(v).eq('id', p.id).select()))[0]; if (!d) throw new Error('Not allowed.'); Object.assign(p, d); render(); } });
 }
 function inviteForm() {
   formModal({ title: 'Add person', submitLabel: 'Add', note: 'Add the Google email they will sign in with (work or personal) and tick their access. When they open the app and sign in with Google using that email, they get this access straight away.', fields: [{ name: 'email', label: 'Email', type: 'email', required: true, full: true }, ...userFields(null)],
-    submit: async v => { v.email = v.email.toLowerCase(); const ex = S.profiles.find(p => p.email === v.email);
+    submit: async v => { if (v.pages.length === PAGES.length) v.pages = null; v.email = v.email.toLowerCase(); const ex = S.profiles.find(p => p.email === v.email);
       if (ex) { const { email, ...rest } = v; if (!rest.full_name) delete rest.full_name; const d = (await q(sb.from('profiles').update({ ...rest, active: true }).eq('id', ex.id).select()))[0]; Object.assign(ex, d); toast('Existing account approved'); }
       else { const d = (await q(sb.from('invites').upsert({ ...v, invited_by: S.me.id }).select()))[0]; S.invites = S.invites.filter(i => i.email !== d.email).concat(d); } render(); } });
 }
@@ -834,6 +901,7 @@ const ACT = {
   'copy-digest': async () => { const t = digestText(); try { await navigator.clipboard.writeText(t); toast('Digest copied. Paste it in your team chat.'); } catch { toast('Could not copy. Select the text in the digest box instead.', true); } },
   'sel-clear': el => { UI.sel[el.dataset.k].clear(); render(); }, 'sel-delete': el => deleteSelected(el.dataset.k),
   'sel-all-col': () => { const all = S.collections.every(c => UI.sel.col.has(c.id)); UI.sel.col = new Set(all ? [] : S.collections.map(c => c.id)); render(); },
+  'audit-reload': () => loadAudit(true), 'audit-more': () => loadAudit(false),
   'add-stage': stageForm, 'del-stage': el => removeStage(+el.dataset.id),
   'invite': inviteForm, 'edit-user': el => userForm(S.profiles.find(p => p.id === el.dataset.id)),
   'del-invite': async el => { try { await q(sb.from('invites').delete().eq('email', el.dataset.email)); S.invites = S.invites.filter(i => i.email !== el.dataset.email); render(); } catch (e) { toast(e.message, true); } },
@@ -862,6 +930,7 @@ document.addEventListener('change', e => {
   }
   if (el.dataset.chg) return onChange(el);
   if (el.dataset.f && el.tagName === 'SELECT') { UI.F[el.dataset.f] = el.value; const tb = $('#trk'); tb.innerHTML = styleRows(filterStyles(+tb.dataset.col || null)); return; }
+  if (el.dataset.a) { UI.audit[el.dataset.a] = el.value.trim(); return loadAudit(true); }
   if (el.dataset.w) { UI.work[el.dataset.w] = el.value; return render(); }
   if (el.dataset.j) { UI.jobs = el.value; return render(); }
 });
