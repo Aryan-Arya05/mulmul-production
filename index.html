@@ -300,6 +300,8 @@ async function boot(session) {
     S.me = me;
     if (!me) return renderPending();
     await loadAll(); render();
+    // Usage tracking: record one open per browser session, so founders and admins can see which apps are used.
+    try { if (sessionStorage.getItem('mm_open') !== me.id) { sessionStorage.setItem('mm_open', me.id); sb.rpc('log_app_open', { p_app: 'production' }).then(() => {}, () => {}); } } catch (e) {}
     try { if (sessionStorage.getItem('mp_signin') !== me.id) { sessionStorage.setItem('mp_signin', me.id); sb.from('prod_audit_log').insert({ action: 'sign_in', user_id: me.id, user_email: me.email, label: me.full_name || me.email }).then(() => {}); } } catch (_) {}
   } catch (e) { bootUser = null; $('#app').innerHTML = `<div class="auth"><div class="box"><h1>Could not load</h1><p>${esc(e.message)}</p><button class="btn primary" data-act="reload">Try again</button></div></div>`; }
 }
