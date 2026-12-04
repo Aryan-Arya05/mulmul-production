@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-app="production">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -7,7 +7,7 @@
 <title>Mulmul Production</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script>
 /* Light or dark, if this person chose one with the Theme button; otherwise the page follows the device. */
 (function(){try{var t=localStorage.getItem("theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}})();
@@ -133,6 +133,8 @@ pre.digest{white-space:pre-wrap;font:inherit;font-size:13px;background:var(--sof
 @media (max-width:860px){.mtop{display:flex;flex-wrap:wrap}}
 :focus-visible{outline:2px solid var(--ink);outline-offset:2px}.side :focus-visible{outline-color:var(--mark)}
 </style>
+<!-- The shared Mulmul look: colours, typeface, frosted panels. Kept in one file so it is changed once for every app. -->
+<link rel="stylesheet" href="https://home.mulmul.co/theme.css">
 </head>
 <body>
 <div id="app"><div class="auth"><div class="mute">Loading…</div></div></div>
